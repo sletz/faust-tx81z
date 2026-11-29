@@ -112,9 +112,30 @@ So the election picked the right winner for cert8 and not for master-dev
 (`-lazyselect` wins on an idle voice, where most selects stay on one branch,
 and loses 9 % to the scheduling options once the voices play).
 
-**cert8 miscompiles this DSP with `-lang ocpp -lazyselect`**: the 8-voice
-render has an RMS of 0.18 instead of 1.07. `-lang cpp -lazyselect` renders the
-right sound (1.0746), and master-dev's `-lang ocpp -lazyselect` too.
-fcautotool's correctness gate compares impulse responses of a voice whose gate
-stays at 0 — silence for every candidate — so it cannot see this; a gate that
-plays a note would.
+**cert8 (f12cba381) miscompiled this DSP with `-lang ocpp -lazyselect`**:
+the 8-voice render had an RMS of 0.18 instead of 1.07 (the two "wrong" rows
+above). `-lazyselect` is read by the `-lang ocpp` backend only, so `-lang cpp`
+was unaffected; master-dev's `-lang ocpp -lazyselect` rendered the right sound.
+The lazy-select guards were remapped instead of recomputed after `shareSums`;
+fixed on `master-dev-certification-8` in c2c57dad1, with the impulse test
+`lazyselect_sharesums` (7bd9b349c). fcautotool's correctness gate compares
+impulse responses of a voice whose gate stays at 0 — silence for every
+candidate — so it could not see this; a gate that plays a note would.
+
+The sweep rerun with the fixed compiler (7bd9b349c; same protocol):
+
+| compiler | options | 8-voices | bass-line | output RMS |
+| --- | --- | --- | --- | --- |
+| cert8 fixed | default (`-lang cpp`) | 277 | 80 | 1.073975 |
+| cert8 fixed | **`-lang ocpp -ss 8`** | **194** | **58** | 1.073975 |
+| cert8 fixed | `-lang ocpp -ss 9 -ls-R 2 -ls-U 4` | 212 | 63 | 1.073975 |
+| cert8 fixed | `-lang cpp -mcd 0` | 209 | 67 | 1.073975 |
+| cert8 fixed | `-lang ocpp -lazyselect` | 297 | 90 | 1.073975 |
+| cert8 fixed | `-lang ocpp -gatequiv -lazyselect` | 294 | 79 | 1.073975 |
+| cert8 fixed | `-lang ocpp -lazyselect -ss 8` | 252 | 70 | 1.073975 |
+
+Every option set now renders the same sound. `-lazyselect` is correct but
+slower on this DSP (297 against 245 for `-lang ocpp` alone in the same run):
+the envelope's selects switch branch from sample to sample once voices play.
+`-lang ocpp -ss 8` stays the best choice, and the figures of the main table
+are unchanged by the fix.
