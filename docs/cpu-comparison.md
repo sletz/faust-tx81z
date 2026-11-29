@@ -4,28 +4,36 @@ Measured on an Apple M5, macOS 26.7.3, Apple clang 21.0.0, Cmajor 1.0.3209,
 2026-11-29. Single thread, single precision, 48 kHz, 512-frame blocks,
 30 s of audio per run, best of 5 runs. Figures are **ns of computation per
 output frame** (and % of one core in real time). Reproduce with `make bench`
-(variables in `bench/run.py` and `bench/variants.py`).
+(variables in `bench/run.py` and `bench/variants.py`; `FAUSTPROBE` must be the
+libfaust faustprobe, see below).
+
+The table was rerun the same day after the libfaust JIT analysis
+([llvm-jit-analysis.md](llvm-jit-analysis.md)): the first run measured the
+libfaust JIT at LLVM's `O0` level, faustprobe's default then, which made it
+look 3× slower than its C++ (854 and 840 ns at 8 voices). The JIT rows below
+use faustprobes with the fixes of that analysis, at `--opt-level -1`.
 
 ## Engines
 
 | Label | What runs |
 | --- | --- |
 | `cmajor-cpp` | `cmaj generate --target=cpp` of the original patch, `clang++ -O3` |
-| `faust-cpp` | Faust **cert8** (`master-dev-certification-8`, f12cba381, the installed `faust`), default options (`-lang cpp`) |
+| `faust-cpp` | Faust **cert8** (`master-dev-certification-8`, 7bd9b349c, the installed `faust`), default options (`-lang cpp`) |
 | `faustopt-cpp` | cert8 with the options found below: `-lang ocpp -ss 8` |
 | `faustmd-cpp` | Faust **master-dev** (ba7873735, 2.95.5), default options |
 | `faustmdopt-cpp` | master-dev with `-lang ocpp -ss 9 -ls-R 32 -ls-U 4` |
 | `faustrs-cpp` | `faust-rs -lang cpp` (0.9.6) |
 | `cmajor-jit` | `cmaj render` (LLVM JIT); cost = render(31 s) − render(1 s), so compilation and start-up cancel out (WAV writing remains) |
-| `libfaust-llvm` | faustprobe of cert8 (libfaust LLVM JIT), its `--time` compute figure |
-| `faustmd-llvm` | faustprobe built from master-dev |
-| `faustrs-cranelift`, `faustrs-llvm` | the faust-rs faustprobe, Cranelift and LLVM ORC engines |
+| `libfaust-llvm` | faustprobe of cert8 (libfaust LLVM JIT, 7bd9b349c + the fixes, local branch `llvm-jit-perf-cert8`), `--opt-level -1`, its `--time` compute figure |
+| `faustmd-llvm` | the same from master-dev (ba7873735 + the fixes, local branch `llvm-jit-perf`) |
+| `faustrs-cranelift`, `faustrs-llvm` | the faust-rs faustprobe (c833b91c, built with `--features llvm`, LLVM 21), Cranelift and LLVM ORC engines at their default levels (0 and -1) |
 
 All Faust C++ variants share one harness (`bench/bench.cpp`): the Faust
 `mydsp_poly` with 8 voices, then `effect`; the Cmajor class runs its own
 8-voice graph. Both are compiled with `clang++ -std=c++17 -O3` (no fast-math,
 no `-march=native`). The output RMS is printed for every run: both engines
-render the same sound (1.0740 vs 1.0740 on the 8-voice workload).
+render the same sound (1.0741 for Cmajor, 1.0739 to 1.0741 for the Faust
+builds, on the 8-voice workload).
 
 ## Workloads
 
@@ -39,17 +47,20 @@ render the same sound (1.0740 vs 1.0740 on the 8-voice workload).
 
 | engine | 8-voices | bass-line | idle |
 | --- | --- | --- | --- |
-| cmajor-cpp | 238 (1.14 %) | 101 (0.48 %) | 77 (0.37 %) |
-| faust-cpp (cert8) | 268 (1.29 %) | 80 (0.39 %) | 4 (0.02 %) |
-| **faustopt-cpp** (cert8, `-lang ocpp -ss 8`) | **195 (0.94 %)** | **59 (0.28 %)** | 4 (0.02 %) |
-| faustmd-cpp (master-dev) | 320 (1.54 %) | 90 (0.43 %) | 3 (0.02 %) |
-| faustmdopt-cpp (master-dev, `-lang ocpp -ss 9 -ls-R 32 -ls-U 4`) | 263 (1.26 %) | 75 (0.36 %) | 3 (0.02 %) |
-| faustrs-cpp | 306 (1.47 %) | 83 (0.40 %) | 3 (0.02 %) |
-| cmajor-jit | 369 (1.77 %) | 111 (0.53 %) | 73 (0.35 %) |
-| libfaust-llvm (cert8) | 854 (4.10 %) | 234 (1.12 %) | 5 (0.03 %) |
-| faustmd-llvm (master-dev) | 840 (4.03 %) | 235 (1.13 %) | 5 (0.03 %) |
-| faustrs-cranelift | 669 (3.21 %) | 196 (0.94 %) | 2 (0.01 %) |
-| faustrs-llvm | 452 (2.17 %) | 130 (0.62 %) | 2 (0.01 %) |
+| cmajor-cpp | 237 (1.14 %) | 101 (0.49 %) | 77 (0.37 %) |
+| faust-cpp (cert8) | 269 (1.29 %) | 79 (0.38 %) | 4 (0.02 %) |
+| **faustopt-cpp** (cert8, `-lang ocpp -ss 8`) | **194 (0.93 %)** | **59 (0.28 %)** | 4 (0.02 %) |
+| faustmd-cpp (master-dev) | 315 (1.51 %) | 88 (0.42 %) | 3 (0.02 %) |
+| faustmdopt-cpp (master-dev, `-lang ocpp -ss 9 -ls-R 32 -ls-U 4`) | 241 (1.16 %) | 73 (0.35 %) | 3 (0.02 %) |
+| faustrs-cpp | 301 (1.44 %) | 82 (0.39 %) | 3 (0.02 %) |
+| cmajor-jit | 337 (1.62 %) | 104 (0.50 %) | 83 (0.40 %) |
+| **libfaust-llvm** (cert8 + fixes, `-1`) | **322 (1.55 %)** | **85 (0.41 %)** | 2 (0.01 %) |
+| **faustmd-llvm** (master-dev + fixes, `-1`) | **319 (1.53 %)** | 89 (0.43 %) | 2 (0.01 %) |
+| faustrs-cranelift | 672 (3.22 %) | 203 (0.97 %) | 2 (0.01 %) |
+| faustrs-llvm | 456 (2.19 %) | 131 (0.63 %) | 2 (0.01 %) |
+
+The first run of the day, with the libfaust faustprobes at their default
+`--opt-level 0`, gave 854 / 234 / 5 (cert8) and 840 / 235 / 5 (master-dev).
 
 Run-to-run spread on this machine is a few percent; read differences under
 ~10 % as ties.
@@ -57,17 +68,22 @@ Run-to-run spread on this machine is a few percent; read differences under
 ## Reading
 
 - **Ahead-of-time C++, 8 voices sounding.** With its default options Faust is
-  12 % slower than the Cmajor C++ (268 vs 238). With the options below, cert8
-  is **18 % faster** (195). master-dev's best set reaches 263.
+  13 % slower than the Cmajor C++ (269 vs 237). With the options below, cert8
+  is **18 % faster** (194). master-dev's best set reaches 241.
 - **Typical playing and idle.** The Faust host computes only sounding voices;
-  the Cmajor graph always runs its 8 voices. On the bass line Faust costs 20 %
+  the Cmajor graph always runs its 8 voices. On the bass line Faust costs 22 %
   (default) to 42 % (tuned) less, and an idle instrument costs ~4 ns/frame
   against 77.
-- **JIT.** The Cmajor LLVM JIT is close to its C++ output (369 vs 238); the
-  libfaust LLVM JIT is about 3× slower than the C++ of the same compiler, on
-  both cert8 and master-dev. The faust-rs LLVM engine is the fastest Faust JIT
-  here (452). faustprobe takes compiler options (`-ss`…) only without
-  `--nvoices`, so the polyphonic JIT rows use default options.
+- **JIT.** The libfaust LLVM JIT is now the fastest JIT here: 319–322 ns at
+  8 voices, ahead of the Cmajor LLVM JIT (337) and of the faust-rs LLVM engine
+  (456). It is level with master-dev's C++ (319 vs 315) and 20 % above cert8's
+  (322 vs 269), whose C++ inlines its own `sin` and `fmod` (`faustsin17f`,
+  `faustfmodf`), which the LLVM backend does not. faustprobe runs the JIT
+  without fast-math, to keep the program's exact samples; a libfaust host with
+  default settings gets about 5 % more (293 ns, see the analysis).
+  faustprobe takes compiler options (`-ss`…) only without `--nvoices`, so the
+  polyphonic JIT rows use default options; `-mcd 0` would save a further
+  17 % (245 ns in a `mydsp_poly` host).
 - **The DSP itself.** The envelope is a state machine: Cmajor jumps to the
   current stage, a Faust signal graph evaluates every stage's candidate value
   and selects. The voice's activity output costs about 2 % (measured by
