@@ -7,7 +7,7 @@ CMAJ ?= cmaj
 PYTHON ?= python3
 PORT ?= 8089
 
-.PHONY: help check parity web web-check web-serve bench cpp rust clean
+.PHONY: help check parity web web-check web-serve pages bench cpp rust clean
 
 help:
 	@printf '%s\n' \
@@ -18,6 +18,7 @@ help:
 	  '  make web          Compile the WebAssembly modules with faust-rs' \
 	  '  make web-check    Web engine (WASM, in Node) vs the original patch, 33 cases' \
 	  '  make web-serve    Serve the web version at http://127.0.0.1:$(PORT)/web/' \
+	  '  make pages        Rebuild web/dsp and commit web/ to the gh-pages branch (then git push origin gh-pages)' \
 	  '  make bench        CPU comparison: Cmajor and Faust, C++ and JIT (test-results/bench.json)' \
 	  '  make cpp | rust   Export the voice and the output stage to generated/' \
 	  '  make juce-export  Export the plugin with faust2juce to generated/juce/tx81z' \
@@ -46,15 +47,23 @@ web/dsp/voice.wasm: dsp/tx81z.dsp
 	mkdir -p web/dsp
 	"$(FAUSTRS)" -lang wasm -single --timeout 0 dsp/tx81z.dsp -o $@
 
+# faust-rs keys the metadata of an imported library by its absolute path
+# (faust uses the name given to library()): strip the checkout's location so
+# the published JSON does not carry it.
 web/dsp/effect.wasm: dsp/tx81z.dsp dsp/effect.dsp
 	mkdir -p web/dsp
 	"$(FAUSTRS)" -lang wasm -single --timeout 0 dsp/effect.dsp -o $@
+	sed -i.bak 's|$(CURDIR)/dsp/||g' web/dsp/effect.json && rm -f web/dsp/effect.json.bak
 
 web-check: web
 	CMAJ="$(CMAJ)" $(PYTHON) -I tests/web_parity.py
 
 web-serve: web
 	$(PYTHON) -I scripts/web_serve.py $(PORT)
+
+pages:
+	$(MAKE) -B web
+	sh scripts/publish_pages.sh
 
 bench:
 	CMAJ="$(CMAJ)" FAUST="$(FAUST)" FAUSTRS="$(FAUSTRS)" FAUSTPROBE="$(FAUSTPROBE)" $(PYTHON) -I bench/run.py

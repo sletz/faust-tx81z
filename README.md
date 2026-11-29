@@ -16,6 +16,8 @@ to Faust, with:
   `cmaj render`, and `bench/` — a CPU comparison of the Cmajor and Faust
   engines.
 
+**Play it in the browser:** <https://sletz.github.io/faust-tx81z/web/>
+
 ![The web version: the original Cmajor TX81Z panel running on the Faust engine](docs/images/web-interface.jpg)
 
 The method follows [faust-aether](https://github.com/sletz/faust-aether): a
@@ -111,7 +113,13 @@ delays one at frame 0. Note times avoid both. Reported as
 ```sh
 make web           # web/dsp/voice.wasm and effect.wasm, built by faust-rs
 make web-serve     # http://127.0.0.1:8089/web/  (PORT=… to change)
+make pages         # rebuild, then commit web/ to the gh-pages branch
+git push origin gh-pages
 ```
+
+The published build, <https://sletz.github.io/faust-tx81z/web/>, is served by
+GitHub Pages from the `gh-pages` branch, which holds only `web/` with its
+compiled modules (ignored on `main`); it is updated by hand with `make pages`.
 
 `web/gui/` and `web/worker/` are the Cmajor view and worker, unchanged except
 the wordmark (`faust-wordmark.js`). `web/faust-patch-connection.js`
