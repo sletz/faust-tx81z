@@ -1,0 +1,44 @@
+{
+	"name": "effect",
+	"filename": "effect.dsp",
+	"version": "0.9.6",
+	"compile_options": "-lang wasm -single",
+	"library_list": ["dsp/tx81z.dsp"],
+	"include_pathnames": ["/usr/local/share/faust","/usr/share/faust","dsp"],
+	"size": 24,
+	"inputs": 2,
+	"outputs": 2,
+	"sr_index": 0,
+	"meta": [ 
+		{ "tx81z.dsp/author": "Faust port of the Cmajor TX81Z example" },
+		{ "tx81z.dsp/description": "4-operator FM synthesiser, port of the Cmajor TX81Z patch" },
+		{ "tx81z.dsp/license": "GPL-3.0-or-later" },
+		{ "tx81z.dsp/name": "TX81Z" },
+		{ "tx81z.dsp/nvoices": "8" },
+		{ "tx81z.dsp/tail_sec": "4" },
+		{ "tx81z.dsp/version": "1.0" },
+		{ "compile_options": "-lang wasm -single" },
+		{ "filename": "effect.dsp" },
+		{ "name": "effect" }
+	],
+	"ui": [ 
+		{
+			"type": "vgroup",
+			"label": "effect",
+			"items": [ 
+				{
+					"type": "hslider",
+					"label": "Volume",
+					"varname": "fHslider0",
+					"shortname": "Volume",
+					"address": "/effect/Volume",
+					"index": 4,
+					"init": -6,
+					"min": -48,
+					"max": 0,
+					"step": 1
+				}
+			]
+		}
+	]
+}

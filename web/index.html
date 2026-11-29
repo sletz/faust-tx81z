@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16161a">
+<title>TX81Z · Faust</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%2316161a'/%3E%3Cpath d='M9 30V10h22M9 20h16' stroke='%23e8a33d' stroke-width='4' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <span class="title">TX81Z <small>Faust port of the Cmajor example · WebAssembly</small></span>
+  <span id="status" class="status" role="status">Audio off — click the panel or “Enable audio”</span>
+  <button id="audio">Enable audio</button>
+  <button id="midi" title="Use the browser's MIDI inputs (no SysEx)">MIDI</button>
+  <button id="stop" title="All notes off (Escape)">Stop</button>
+</header>
+<main id="panel" aria-label="TX81Z panel"></main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
