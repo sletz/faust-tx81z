@@ -8,13 +8,16 @@ blocks, best of RUNS:
     cmajor-cpp     `cmaj generate --target=cpp`, 8 voices always computed
     faust-cpp      `faust -lang cpp` + Faust mydsp_poly (8 voices)
     faustrs-cpp    `faust-rs -lang cpp` + Faust mydsp_poly (8 voices)
-    faustmd-cpp    $FAUST_MASTER_DEV (a Faust built from master-dev), if set
+    faustopt-cpp, faustmd-cpp, faustmdopt-cpp   the variants of bench/variants.py
+                   (fcautotool's elected options, a Faust built from master-dev)
   JIT:
     cmajor-jit     `cmaj render` (LLVM); cost = render(L2) - render(L1), so
                    the compilation and start-up cancel out (WAV writing stays)
     libfaust-llvm  faustprobe (libfaust LLVM), its `--time` compute figure
     faustrs-cranelift / faustrs-llvm   faust-rs faustprobe, `--time` figure
     faustmd-llvm   $FAUSTPROBE_MASTER_DEV (faustprobe of master-dev), if set
+    *-llvm-opt     the same JITs with $FAUSTPROBE_TUNED_OPTS /
+                   $FAUSTPROBE_MASTER_DEV_TUNED_OPTS (faustprobe takes -ss, -vec, -mcd...)
 
 Writes test-results/bench.json and prints a Markdown table.
 Usage: bench/run.py [--seconds 30] [--runs 5] [--skip-build]
@@ -26,6 +29,7 @@ import os
 import pathlib
 import platform
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -38,6 +42,8 @@ sys.path.insert(0, str(ROOT / "tests"))
 from tx81z_params import cmajor_parameters, faust_path  # noqa: E402
 from wavio import write_midi  # noqa: E402
 import parity  # noqa: E402  (patched_cmajor)
+sys.path.insert(0, str(ROOT / "bench"))
+from variants import faust_variants  # noqa: E402
 
 RATE, BLOCK = 48000, 512
 CMAJ = os.environ.get("CMAJ", "cmaj")
@@ -79,7 +85,7 @@ def build_cpp():
 
 
 def cpp_tags():
-    return ["cmajor", "faust", "faustrs"] + (["faustmd"] if FAUST_MASTER_DEV else [])
+    return ["cmajor"] + [tag for tag, _, _ in faust_variants()]
 
 
 def run_cpp(seconds, runs):
@@ -164,9 +170,17 @@ def main():
         rows.append(cmajor_jit(name, program, events, args.seconds, args.runs))
         rows.append(faustprobe_jit("libfaust-llvm", FAUSTPROBE, [], name, program, events,
                                    args.seconds, args.runs))
+        if os.environ.get("FAUSTPROBE_TUNED_OPTS"):
+            rows.append(faustprobe_jit("libfaust-llvm-opt", FAUSTPROBE,
+                                       shlex.split(os.environ["FAUSTPROBE_TUNED_OPTS"]),
+                                       name, program, events, args.seconds, args.runs))
         if FAUSTPROBE_MASTER_DEV:
             rows.append(faustprobe_jit("faustmd-llvm", FAUSTPROBE_MASTER_DEV, [], name, program, events,
                                        args.seconds, args.runs))
+            if os.environ.get("FAUSTPROBE_MASTER_DEV_TUNED_OPTS"):
+                rows.append(faustprobe_jit("faustmd-llvm-opt", FAUSTPROBE_MASTER_DEV,
+                                           shlex.split(os.environ["FAUSTPROBE_MASTER_DEV_TUNED_OPTS"]),
+                                           name, program, events, args.seconds, args.runs))
         if pathlib.Path(FAUSTRS_PROBE).exists():
             for engine in ("cranelift", "llvm"):
                 rows.append(faustprobe_jit(f"faustrs-{engine}", FAUSTRS_PROBE, ["--engine", engine],
