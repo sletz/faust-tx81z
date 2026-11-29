@@ -16,6 +16,8 @@ to Faust, with:
   `cmaj render`, and `bench/` — a CPU comparison of the Cmajor and Faust
   engines.
 
+![The web version: the original Cmajor TX81Z panel running on the Faust engine](docs/images/web-interface.jpg)
+
 The method follows [faust-aether](https://github.com/sletz/faust-aether): a
 plan first (`docs/porting-plan.md`), then the DSP, an independent check
 (here the original engine itself), then the hosts.
@@ -90,7 +92,8 @@ JavaScript voice host) in Node against the same reference: **33 / 33 within
 
 Two behaviours of `cmaj render` itself shape the test grid: it drops a MIDI
 event that falls exactly on the start of one of its 512-frame blocks, and
-delays one at frame 0. Note times avoid both.
+delays one at frame 0. Note times avoid both. Reported as
+[cmajor-lang/cmajor#148](https://github.com/cmajor-lang/cmajor/issues/148).
 
 ### Known differences with the Cmajor patch
 
