@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+generated/
+test-results/
+renders/
+bench/build/
+bench/generated/
+web/dsp/*.wasm
+web/dsp/*.json
+juce/build/
