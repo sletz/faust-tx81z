@@ -42,8 +42,15 @@ PROGRAMS = json.loads((ROOT / "presets" / "programs.json").read_text())
 TICKS_PER_QUARTER, TEMPO_US, FRAMES_PER_TICK = 500, 500000, 48
 
 
+def avoid_cmaj_block_starts(frame, step):
+    """cmaj render drops a MIDI event that falls exactly on the start of one of
+    its 512-frame blocks (and delays one at frame 0): move it by one grid step."""
+    return frame + step if frame % 512 == 0 else frame
+
+
 def snap(notes):
-    grid = lambda f: int(round(f / FRAMES_PER_TICK)) * FRAMES_PER_TICK
+    grid = lambda f: avoid_cmaj_block_starts(int(round(f / FRAMES_PER_TICK)) * FRAMES_PER_TICK,
+                                             FRAMES_PER_TICK)
     return [(grid(on), grid(off), pitch, vel) for on, off, pitch, vel in notes]
 
 

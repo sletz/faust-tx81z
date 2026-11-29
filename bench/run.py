@@ -8,11 +8,13 @@ blocks, best of RUNS:
     cmajor-cpp     `cmaj generate --target=cpp`, 8 voices always computed
     faust-cpp      `faust -lang cpp` + Faust mydsp_poly (8 voices)
     faustrs-cpp    `faust-rs -lang cpp` + Faust mydsp_poly (8 voices)
+    faustmd-cpp    $FAUST_MASTER_DEV (a Faust built from master-dev), if set
   JIT:
     cmajor-jit     `cmaj render` (LLVM); cost = render(L2) - render(L1), so
                    the compilation and start-up cancel out (WAV writing stays)
     libfaust-llvm  faustprobe (libfaust LLVM), its `--time` compute figure
     faustrs-cranelift / faustrs-llvm   faust-rs faustprobe, `--time` figure
+    faustmd-llvm   $FAUSTPROBE_MASTER_DEV (faustprobe of master-dev), if set
 
 Writes test-results/bench.json and prints a Markdown table.
 Usage: bench/run.py [--seconds 30] [--runs 5] [--skip-build]
@@ -41,6 +43,8 @@ RATE, BLOCK = 48000, 512
 CMAJ = os.environ.get("CMAJ", "cmaj")
 FAUST = os.environ.get("FAUST", "faust")
 FAUSTPROBE = os.environ.get("FAUSTPROBE", "faustprobe")
+FAUST_MASTER_DEV = os.environ.get("FAUST_MASTER_DEV")
+FAUSTPROBE_MASTER_DEV = os.environ.get("FAUSTPROBE_MASTER_DEV")
 FAUSTRS_PROBE = os.environ.get("FAUSTRS_PROBE", str(
     ROOT.parent / "faust-rs" / "target" / "release" / "faustprobe"))
 PROGRAMS = json.loads((ROOT / "presets" / "programs.json").read_text())
@@ -68,15 +72,19 @@ def build_cpp():
     common = ["clang++", "-std=c++17", "-O3", "-I", str(BENCH)]
     subprocess.run(common + ["-DENGINE_CMAJOR", str(BENCH / "bench.cpp"), "-o",
                              str(BENCH / "build" / "bench-cmajor")], check=True)
-    for tag in ("faust", "faustrs"):
+    for tag in cpp_tags()[1:]:
         subprocess.run(common + ["-DENGINE_FAUST", f"-DFAUST_TAG={tag}", "-DFAUSTFLOAT=float",
                                  "-I", include, str(BENCH / "bench.cpp"), "-o",
                                  str(BENCH / "build" / f"bench-{tag}")], check=True)
 
 
+def cpp_tags():
+    return ["cmajor", "faust", "faustrs"] + (["faustmd"] if FAUST_MASTER_DEV else [])
+
+
 def run_cpp(seconds, runs):
     rows = []
-    for tag in ("cmajor", "faust", "faustrs"):
+    for tag in cpp_tags():
         out = subprocess.run([str(BENCH / "build" / f"bench-{tag}"), str(seconds), str(runs)],
                              check=True, capture_output=True, text=True).stdout
         rows += [json.loads(line) for line in out.splitlines() if line.startswith("{")]
@@ -156,6 +164,9 @@ def main():
         rows.append(cmajor_jit(name, program, events, args.seconds, args.runs))
         rows.append(faustprobe_jit("libfaust-llvm", FAUSTPROBE, [], name, program, events,
                                    args.seconds, args.runs))
+        if FAUSTPROBE_MASTER_DEV:
+            rows.append(faustprobe_jit("faustmd-llvm", FAUSTPROBE_MASTER_DEV, [], name, program, events,
+                                       args.seconds, args.runs))
         if pathlib.Path(FAUSTRS_PROBE).exists():
             for engine in ("cranelift", "llvm"):
                 rows.append(faustprobe_jit(f"faustrs-{engine}", FAUSTRS_PROBE, ["--engine", engine],

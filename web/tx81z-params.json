@@ -1,0 +1,461 @@
+[
+ {
+  "id": "volumeIn",
+  "name": "Volume",
+  "min": -48.0,
+  "max": 0.0,
+  "step": 1.0,
+  "init": -6.0,
+  "key": "Volume"
+ },
+ {
+  "id": "pitchOffsetIn",
+  "name": "Pitch Offset",
+  "min": -24.0,
+  "max": 24.0,
+  "step": 1.0,
+  "init": -12.0,
+  "key": "Pitch_Offset"
+ },
+ {
+  "id": "algorithmIn",
+  "name": "Algorithm",
+  "min": 1.0,
+  "max": 8.0,
+  "step": 1.0,
+  "init": 2.0,
+  "key": "Algorithm"
+ },
+ {
+  "id": "osc1WaveshapeIn",
+  "name": "Osc 1 Waveshape",
+  "min": 1.0,
+  "max": 8.0,
+  "step": 1.0,
+  "init": 1.0,
+  "key": "Osc_1_Waveshape"
+ },
+ {
+  "id": "osc2WaveshapeIn",
+  "name": "Osc 2 Waveshape",
+  "min": 1.0,
+  "max": 8.0,
+  "step": 1.0,
+  "init": 1.0,
+  "key": "Osc_2_Waveshape"
+ },
+ {
+  "id": "osc3WaveshapeIn",
+  "name": "Osc 3 Waveshape",
+  "min": 1.0,
+  "max": 8.0,
+  "step": 1.0,
+  "init": 5.0,
+  "key": "Osc_3_Waveshape"
+ },
+ {
+  "id": "osc4WaveshapeIn",
+  "name": "Osc 4 Waveshape",
+  "min": 1.0,
+  "max": 8.0,
+  "step": 1.0,
+  "init": 1.0,
+  "key": "Osc_4_Waveshape"
+ },
+ {
+  "id": "osc1LevelIn",
+  "name": "Osc 1 Level",
+  "min": 0.0,
+  "max": 99.0,
+  "step": 1.0,
+  "init": 99.0,
+  "key": "Osc_1_Level"
+ },
+ {
+  "id": "osc2LevelIn",
+  "name": "Osc 2 Level",
+  "min": 0.0,
+  "max": 99.0,
+  "step": 1.0,
+  "init": 74.0,
+  "key": "Osc_2_Level"
+ },
+ {
+  "id": "osc3LevelIn",
+  "name": "Osc 3 Level",
+  "min": 0.0,
+  "max": 99.0,
+  "step": 1.0,
+  "init": 71.0,
+  "key": "Osc_3_Level"
+ },
+ {
+  "id": "osc4LevelIn",
+  "name": "Osc 4 Level",
+  "min": 0.0,
+  "max": 99.0,
+  "step": 1.0,
+  "init": 79.0,
+  "key": "Osc_4_Level"
+ },
+ {
+  "id": "osc1FixedIn",
+  "name": "Osc 1 Fixed Freq",
+  "min": 0.0,
+  "max": 1000.0,
+  "step": 0.0,
+  "init": 0.0,
+  "key": "Osc_1_Fixed_Freq"
+ },
+ {
+  "id": "osc2FixedIn",
+  "name": "Osc 2 Fixed Freq",
+  "min": 0.0,
+  "max": 1000.0,
+  "step": 0.0,
+  "init": 0.0,
+  "key": "Osc_2_Fixed_Freq"
+ },
+ {
+  "id": "osc3FixedIn",
+  "name": "Osc 3 Fixed Freq",
+  "min": 0.0,
+  "max": 1000.0,
+  "step": 0.0,
+  "init": 0.0,
+  "key": "Osc_3_Fixed_Freq"
+ },
+ {
+  "id": "osc4FixedIn",
+  "name": "Osc 4 Fixed Freq",
+  "min": 0.0,
+  "max": 1000.0,
+  "step": 0.0,
+  "init": 0.0,
+  "key": "Osc_4_Fixed_Freq"
+ },
+ {
+  "id": "osc1FreqMultiplierIn",
+  "name": "Osc 1 Freq Multiplier",
+  "min": 0.0,
+  "max": 16.0,
+  "step": 0.0,
+  "init": 0.5,
+  "key": "Osc_1_Freq_Multiplier"
+ },
+ {
+  "id": "osc2FreqMultiplierIn",
+  "name": "Osc 2 Freq Multiplier",
+  "min": 0.0,
+  "max": 16.0,
+  "step": 0.0,
+  "init": 0.5,
+  "key": "Osc_2_Freq_Multiplier"
+ },
+ {
+  "id": "osc3FreqMultiplierIn",
+  "name": "Osc 3 Freq Multiplier",
+  "min": 0.0,
+  "max": 16.0,
+  "step": 0.0,
+  "init": 1.0,
+  "key": "Osc_3_Freq_Multiplier"
+ },
+ {
+  "id": "osc4FreqMultiplierIn",
+  "name": "Osc 4 Freq Multiplier",
+  "min": 0.0,
+  "max": 16.0,
+  "step": 0.0,
+  "init": 1.0,
+  "key": "Osc_4_Freq_Multiplier"
+ },
+ {
+  "id": "osc1FeedbackIn",
+  "name": "Osc 1 Feedback",
+  "min": 0.0,
+  "max": 7.0,
+  "step": 1.0,
+  "init": 0.0,
+  "key": "Osc_1_Feedback"
+ },
+ {
+  "id": "osc2FeedbackIn",
+  "name": "Osc 2 Feedback",
+  "min": 0.0,
+  "max": 7.0,
+  "step": 1.0,
+  "init": 0.0,
+  "key": "Osc_2_Feedback"
+ },
+ {
+  "id": "osc3FeedbackIn",
+  "name": "Osc 3 Feedback",
+  "min": 0.0,
+  "max": 7.0,
+  "step": 1.0,
+  "init": 0.0,
+  "key": "Osc_3_Feedback"
+ },
+ {
+  "id": "osc4FeedbackIn",
+  "name": "Osc 4 Feedback",
+  "min": 0.0,
+  "max": 7.0,
+  "step": 1.0,
+  "init": 7.0,
+  "key": "Osc_4_Feedback"
+ },
+ {
+  "id": "osc1AttackRateIn",
+  "name": "Osc 1 Attack Rate",
+  "min": 0.0,
+  "max": 31.0,
+  "step": 1.0,
+  "init": 31.0,
+  "key": "Osc_1_Attack_Rate"
+ },
+ {
+  "id": "osc2AttackRateIn",
+  "name": "Osc 2 Attack Rate",
+  "min": 0.0,
+  "max": 31.0,
+  "step": 1.0,
+  "init": 31.0,
+  "key": "Osc_2_Attack_Rate"
+ },
+ {
+  "id": "osc3AttackRateIn",
+  "name": "Osc 3 Attack Rate",
+  "min": 0.0,
+  "max": 31.0,
+  "step": 1.0,
+  "init": 31.0,
+  "key": "Osc_3_Attack_Rate"
+ },
+ {
+  "id": "osc4AttackRateIn",
+  "name": "Osc 4 Attack Rate",
+  "min": 0.0,
+  "max": 31.0,
+  "step": 1.0,
+  "init": 31.0,
+  "key": "Osc_4_Attack_Rate"
+ },
+ {
+  "id": "osc1DecayRate1In",
+  "name": "Osc 1 Decay Rate 1",
+  "min": 0.0,
+  "max": 31.0,
+  "step": 1.0,
+  "init": 9.0,
+  "key": "Osc_1_Decay_Rate_1"
+ },
+ {
+  "id": "osc2DecayRate1In",
+  "name": "Osc 2 Decay Rate 1",
+  "min": 0.0,
+  "max": 31.0,
+  "step": 1.0,
+  "init": 9.0,
+  "key": "Osc_2_Decay_Rate_1"
+ },
+ {
+  "id": "osc3DecayRate1In",
+  "name": "Osc 3 Decay Rate 1",
+  "min": 0.0,
+  "max": 31.0,
+  "step": 1.0,
+  "init": 17.0,
+  "key": "Osc_3_Decay_Rate_1"
+ },
+ {
+  "id": "osc4DecayRate1In",
+  "name": "Osc 4 Decay Rate 1",
+  "min": 0.0,
+  "max": 31.0,
+  "step": 1.0,
+  "init": 16.0,
+  "key": "Osc_4_Decay_Rate_1"
+ },
+ {
+  "id": "osc1DecayLevelIn",
+  "name": "Osc 1 Decay Level",
+  "min": 0.0,
+  "max": 15.0,
+  "step": 1.0,
+  "init": 0.0,
+  "key": "Osc_1_Decay_Level"
+ },
+ {
+  "id": "osc2DecayLevelIn",
+  "name": "Osc 2 Decay Level",
+  "min": 0.0,
+  "max": 15.0,
+  "step": 1.0,
+  "init": 0.0,
+  "key": "Osc_2_Decay_Level"
+ },
+ {
+  "id": "osc3DecayLevelIn",
+  "name": "Osc 3 Decay Level",
+  "min": 0.0,
+  "max": 15.0,
+  "step": 1.0,
+  "init": 0.0,
+  "key": "Osc_3_Decay_Level"
+ },
+ {
+  "id": "osc4DecayLevelIn",
+  "name": "Osc 4 Decay Level",
+  "min": 0.0,
+  "max": 15.0,
+  "step": 1.0,
+  "init": 3.0,
+  "key": "Osc_4_Decay_Level"
+ },
+ {
+  "id": "osc1DecayRate2In",
+  "name": "Osc 1 Decay Rate 2",
+  "min": 0.0,
+  "max": 31.0,
+  "step": 1.0,
+  "init": 0.0,
+  "key": "Osc_1_Decay_Rate_2"
+ },
+ {
+  "id": "osc2DecayRate2In",
+  "name": "Osc 2 Decay Rate 2",
+  "min": 0.0,
+  "max": 31.0,
+  "step": 1.0,
+  "init": 0.0,
+  "key": "Osc_2_Decay_Rate_2"
+ },
+ {
+  "id": "osc3DecayRate2In",
+  "name": "Osc 3 Decay Rate 2",
+  "min": 0.0,
+  "max": 31.0,
+  "step": 1.0,
+  "init": 0.0,
+  "key": "Osc_3_Decay_Rate_2"
+ },
+ {
+  "id": "osc4DecayRate2In",
+  "name": "Osc 4 Decay Rate 2",
+  "min": 0.0,
+  "max": 31.0,
+  "step": 1.0,
+  "init": 7.0,
+  "key": "Osc_4_Decay_Rate_2"
+ },
+ {
+  "id": "osc1ReleaseRateIn",
+  "name": "Osc 1 Release Rate",
+  "min": 1.0,
+  "max": 15.0,
+  "step": 1.0,
+  "init": 8.0,
+  "key": "Osc_1_Release_Rate"
+ },
+ {
+  "id": "osc2ReleaseRateIn",
+  "name": "Osc 2 Release Rate",
+  "min": 1.0,
+  "max": 15.0,
+  "step": 1.0,
+  "init": 8.0,
+  "key": "Osc_2_Release_Rate"
+ },
+ {
+  "id": "osc3ReleaseRateIn",
+  "name": "Osc 3 Release Rate",
+  "min": 1.0,
+  "max": 15.0,
+  "step": 1.0,
+  "init": 8.0,
+  "key": "Osc_3_Release_Rate"
+ },
+ {
+  "id": "osc4ReleaseRateIn",
+  "name": "Osc 4 Release Rate",
+  "min": 1.0,
+  "max": 15.0,
+  "step": 1.0,
+  "init": 8.0,
+  "key": "Osc_4_Release_Rate"
+ },
+ {
+  "id": "osc1KVSIn",
+  "name": "Osc 1 KVS",
+  "min": 0.0,
+  "max": 7.0,
+  "step": 1.0,
+  "init": 0.0,
+  "key": "Osc_1_KVS"
+ },
+ {
+  "id": "osc2KVSIn",
+  "name": "Osc 2 KVS",
+  "min": 0.0,
+  "max": 7.0,
+  "step": 1.0,
+  "init": 1.0,
+  "key": "Osc_2_KVS"
+ },
+ {
+  "id": "osc3KVSIn",
+  "name": "Osc 3 KVS",
+  "min": 0.0,
+  "max": 7.0,
+  "step": 1.0,
+  "init": 1.0,
+  "key": "Osc_3_KVS"
+ },
+ {
+  "id": "osc4KVSIn",
+  "name": "Osc 4 KVS",
+  "min": 0.0,
+  "max": 7.0,
+  "step": 1.0,
+  "init": 3.0,
+  "key": "Osc_4_KVS"
+ },
+ {
+  "id": "osc1RateScalingIn",
+  "name": "Osc 1 Rate Scaling",
+  "min": 0.0,
+  "max": 3.0,
+  "step": 1.0,
+  "init": 1.0,
+  "key": "Osc_1_Rate_Scaling"
+ },
+ {
+  "id": "osc2RateScalingIn",
+  "name": "Osc 2 Rate Scaling",
+  "min": 0.0,
+  "max": 3.0,
+  "step": 1.0,
+  "init": 1.0,
+  "key": "Osc_2_Rate_Scaling"
+ },
+ {
+  "id": "osc3RateScalingIn",
+  "name": "Osc 3 Rate Scaling",
+  "min": 0.0,
+  "max": 3.0,
+  "step": 1.0,
+  "init": 1.0,
+  "key": "Osc_3_Rate_Scaling"
+ },
+ {
+  "id": "osc4RateScalingIn",
+  "name": "Osc 4 Rate Scaling",
+  "min": 0.0,
+  "max": 3.0,
+  "step": 1.0,
+  "init": 0.0,
+  "key": "Osc_4_Rate_Scaling"
+ }
+]

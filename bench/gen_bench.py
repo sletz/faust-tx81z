@@ -4,6 +4,8 @@
 - TX81Z_cmajor.h        `cmaj generate --target=cpp` of the original patch
 - faust.voice.cpp, faust.effect.cpp          `faust -lang cpp` of dsp/
 - faustrs.voice.cpp, faustrs.effect.cpp      `faust-rs -lang cpp` of dsp/
+- faustmd.voice.cpp, faustmd.effect.cpp      the same with $FAUST_MASTER_DEV, a
+                                              Faust built from master-dev (optional)
 - programs.h            the 16 programs, with a setter for each engine
 """
 
@@ -22,6 +24,7 @@ from tx81z_params import cmajor_parameters  # noqa: E402
 CMAJ = os.environ.get("CMAJ", "cmaj")
 FAUST = os.environ.get("FAUST", "faust")
 FAUSTRS = os.environ.get("FAUSTRS", "faust-rs")
+FAUST_MASTER_DEV = os.environ.get("FAUST_MASTER_DEV")
 
 
 def run(*command):
@@ -33,7 +36,10 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     run(CMAJ, "generate", "--target=cpp", f"--output={OUT / 'TX81Z_cmajor.h'}",
         "reference/cmajor/TX81Z.cmajorpatch")
-    for tag, compiler in (("faust", FAUST), ("faustrs", FAUSTRS)):
+    compilers = [("faust", FAUST), ("faustrs", FAUSTRS)]
+    if FAUST_MASTER_DEV:
+        compilers.append(("faustmd", FAUST_MASTER_DEV))
+    for tag, compiler in compilers:
         run(compiler, "-lang", "cpp", "-cn", "TxVoice", "dsp/tx81z.dsp", "-o", str(OUT / f"{tag}.voice.cpp"))
         run(compiler, "-lang", "cpp", "-cn", "TxEffect", "dsp/effect.dsp", "-o", str(OUT / f"{tag}.effect.cpp"))
 
