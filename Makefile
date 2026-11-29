@@ -28,6 +28,7 @@ help:
 	  '  make clean        Remove generated/, test-results/ and build folders' \
 	  '' \
 	  'Variables: FAUST=$(FAUST) FAUSTRS=$(FAUSTRS) FAUSTPROBE=$(FAUSTPROBE) CMAJ=$(CMAJ) PORT=$(PORT)' \
+	  '  bench needs FAUSTPROBE to be the libfaust faustprobe (tools/faustprobe of a Faust build)' \
 	  '  bench also takes FAUST_MASTER_DEV / FAUSTPROBE_MASTER_DEV (a Faust built from master-dev)' \
 	  '  and FAUSTRS_PROBE (the faust-rs faustprobe, default ../faust-rs/target/release/faustprobe)'
 
