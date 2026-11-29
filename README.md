@@ -128,7 +128,49 @@ See [`docs/cpu-comparison.md`](docs/cpu-comparison.md).
 
 ## JUCE plugin
 
-See the JUCE section below.
+![The JUCE editor on program 5, Organ 1](docs/images/juce-editor.png)
+
+```sh
+make juce-export              # faust2juce -nvoices 8 -effect auto -midi -presets → generated/juce/tx81z
+make juce JUCE_DIR=~/JUCE     # AU, VST3 and standalone in generated/juce/build/TX81Z_artefacts/Release
+make juce-run                 # build and open the standalone application
+make juce-snapshot            # offscreen checks, editor PNGs in test-results/juce
+```
+
+`scripts/juce_presets.py` turns `presets/programs.json` into
+`presets/juce-presets.json`, keyed by Faust label, which `faust2juce -presets`
+exposes as host programs: "Default", then the 16 voices, so host program N is
+Cmajor program N. The project builds with `juce/CMakeLists.txt` and JUCE 8
+instead of Projucer; without `JUCE_DIR`, CMake downloads JUCE 8.0.10. Pass
+`-DTX81Z_INSTALL_PLUGINS=ON` to copy the AU and VST3 to
+`~/Library/Audio/Plug-Ins` after each build.
+
+The export is used unmodified. `FAUST_CUSTOM_EDITOR` replaces the generic
+interface with a native editor modelled on the Cmajor view
+(`reference/cmajor/gui`): master section with the PROGRAM buttons and the
+wheels, the 2×16 dot-matrix LCD (click it for the voice list), the clickable
+algorithm chart, four operator strips with their envelope curves, and a 61-key
+keyboard (click lower for louder; computer keys `A W S E D F T G Y H U J K`,
+`Z`/`X` for the octave). Knobs and faders: drag, shift-drag for fine control,
+double-click to reset. The modulation wheel is display-only: the patch has no
+LFO.
+
+`TX81ZBridge` does in MIDI what the Cmajor patch does around its voices: the
+sustain pedal holds note-offs until it is released, and a MIDI program change
+selects that program, whether or not the editor is open (for that,
+`juce/Source/TX81ZProcessor.cpp` wraps the export's `createPluginFilter` to
+hand the processor to the bridge). The pitch wheel drives the
+`Pitch Bend [midi:pitchwheel]` control, ±2 semitones. This needs Faust from
+`master-dev` (`FAUST_CUSTOM_EDITOR`); CMake stops with an error on an export
+without it.
+
+`make juce-snapshot` plays a chord through the processor, steps through the
+programs (buttons, wrap-around, MIDI program changes), checks the sustain pedal
+and the pitch wheel, and renders the editor to PNG; it exits 1 if a check
+fails. Control changes reach the voices at the processor's 25 Hz GUI update
+(the `mydsp_poly` voice group copies them there). Not done: renaming a voice by
+double-clicking the LCD. Not yet checked in a DAW: host automation and state
+recall; no auval or pluginval run.
 
 ## Layout
 

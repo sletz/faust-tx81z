@@ -65,4 +65,34 @@ cpp rust:
 	"$(FAUST)" -lang $@ dsp/effect.dsp -o generated/effect.$(if $(filter rust,$@),rs,cpp)
 
 clean:
-	rm -rf generated test-results bench/build bench/generated juce/build
+	rm -rf generated test-results bench/build bench/generated
+
+# JUCE export: faust2juce writes <dsp name>/ next to the .dsp and deletes any
+# existing entry with that name, so it runs on a copy inside generated/juce.
+JUCE_DIR ?=
+FAUST2JUCE ?= faust2juce
+JUCE_BUILD = generated/juce/build
+JUCE_APP = $(JUCE_BUILD)/TX81Z_artefacts/Release/Standalone/TX81Z.app
+.PHONY: juce-export juce juce-run juce-snapshot
+
+# The preset bank keyed by Faust label, as faust2juce -presets matches controls.
+presets/juce-presets.json: presets/programs.json scripts/juce_presets.py scripts/tx81z_params.py reference/cmajor/TX81Z.cmajor
+	$(PYTHON) scripts/juce_presets.py $@
+
+juce-export: generated/juce/tx81z/FaustPluginProcessor.cpp
+
+generated/juce/tx81z/FaustPluginProcessor.cpp: dsp/tx81z.dsp presets/juce-presets.json
+	mkdir -p generated/juce
+	cp dsp/tx81z.dsp generated/juce/tx81z.dsp
+	cd generated/juce && "$(FAUST2JUCE)" -nvoices 8 -effect auto -midi -presets ../../presets/juce-presets.json tx81z.dsp
+
+juce: juce-export
+	cmake -S juce -B $(JUCE_BUILD) -DCMAKE_BUILD_TYPE=Release $(if $(JUCE_DIR),-DJUCE_DIR="$(JUCE_DIR)")
+	cmake --build $(JUCE_BUILD) --config Release --parallel
+
+juce-run: juce
+	open "$(JUCE_APP)"
+
+juce-snapshot: juce
+	cmake --build $(JUCE_BUILD) --config Release --parallel --target TX81ZSnapshot
+	$(JUCE_BUILD)/TX81ZSnapshot_artefacts/Release/TX81ZSnapshot test-results/juce
