@@ -24,8 +24,8 @@ use faustprobes with the fixes of that analysis, at `--opt-level -1`.
 | `faustmdopt-cpp` | master-dev with `-lang ocpp -ss 9 -ls-R 32 -ls-U 4` |
 | `faustrs-cpp` | `faust-rs -lang cpp` (0.9.6) |
 | `cmajor-jit` | `cmaj render` (LLVM JIT); cost = render(31 s) − render(1 s), so compilation and start-up cancel out (WAV writing remains) |
-| `libfaust-llvm` | faustprobe of cert8 (libfaust LLVM JIT, 7bd9b349c + the fixes, local branch `llvm-jit-perf-cert8`), `--opt-level -1`, its `--time` compute figure |
-| `faustmd-llvm` | the same from master-dev (ba7873735 + the fixes, local branch `llvm-jit-perf`) |
+| `libfaust-llvm` | faustprobe of cert8 (libfaust LLVM JIT, 7bd9b349c + the fixes, now commits b5acf4517, 9d0ce40b9 and 16dbeab18 of `master-dev-certification-8`), `--opt-level -1`, its `--time` compute figure |
+| `faustmd-llvm` | the same from master-dev (ba7873735 + the same patch) |
 | `faustrs-cranelift`, `faustrs-llvm` | the faust-rs faustprobe (c833b91c, built with `--features llvm`, LLVM 21), Cranelift and LLVM ORC engines at their default levels (0 and -1) |
 
 All Faust C++ variants share one harness (`bench/bench.cpp`): the Faust

@@ -37,8 +37,8 @@ With its default fast-math flags (any libfaust host other than faustprobe),
 the master-dev JIT at `-O3` runs **faster than the C++** of the same
 compiler: 290 vs 302 ns.
 
-**Fixes applied** (local Faust branches, not committed; details in "The
-fixes as implemented"): faustprobe defaults to `--opt-level -1`, the LLVM
+**Fixes applied** (on `master-dev-certification-8`; details in "The fixes
+as implemented"): faustprobe defaults to `--opt-level -1`, the LLVM
 backend emits `frem` for `fmod`, and faustprobe's polyphonic host no longer
 allocates per block; `bench/run.py` passes `--opt-level -1` explicitly. The
 master-dev faustprobe now gives **315 ns** (825 before) against 309 for the
@@ -342,10 +342,10 @@ LLVM lowering. Fix 1′ also sidesteps the AArch64 `-O0` miscompilation that
 ## The fixes as implemented
 
 Fixes 1, 1′, 2 and 3 are implemented; **fix 4 was dropped** (see below).
-The Faust changes are on two local branches, not committed, in worktrees of
-the Faust repository: `llvm-jit-perf` (from master-dev ba7873735) and
-`llvm-jit-perf-cert8` (from `master-dev-certification-8` 7bd9b349c), the
-same patch on both (8 files, +84 −34):
+The Faust changes are three commits of `master-dev-certification-8`, on
+top of 7bd9b349c: b5acf4517 (`frem`), 9d0ce40b9 (faustprobe's default) and
+16dbeab18 (faustprobe's buffers), 8 files, +84 −34; the same patch was also
+measured on master-dev ba7873735. It changes:
 
 - `compiler/generator/llvm/llvm_instructions.hh`: `fmod`/`fmodf` become
   `frem` (fix 2);
