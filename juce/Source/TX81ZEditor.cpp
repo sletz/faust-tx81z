@@ -113,10 +113,24 @@ struct Display
     float minimum = 0.0f, maximum = 1.0f;
     bool bipolar = false, isWave = false;
     std::function<juce::String (float)> format;
+    // params.js skew: if not 0, the control covers the range unevenly, giving
+    // more of its travel to the low values (value ~ position ^ skew).
+    float skew = 0.0f;
 
+    // A value's position, from 0 to 1, along the control's travel.
     float toNormalised (float value) const
     {
-        return maximum > minimum ? (value - minimum) / (maximum - minimum) : 0.0f;
+        if (maximum <= minimum)
+            return 0.0f;
+        const float proportion = juce::jlimit (0.0f, 1.0f, (value - minimum) / (maximum - minimum));
+        return skew > 0.0f ? std::pow (proportion, 1.0f / skew) : proportion;
+    }
+
+    // The value at a position along the control's travel (not yet constrained).
+    float fromNormalised (float position) const
+    {
+        const float proportion = skew > 0.0f ? std::pow (position, skew) : position;
+        return minimum + proportion * (maximum - minimum);
     }
 };
 
@@ -129,7 +143,9 @@ juce::String formatFixedFrequency (float value)
         return "OFF";
     if (value < 100.0f)
         return juce::String (value, 1) + "Hz";
-    return juce::String (juce::roundToInt (value)) + "Hz";
+    if (value < 10000.0f)
+        return juce::String (juce::roundToInt (value)) + "Hz";
+    return juce::String (value / 1000.0f, 1) + "k";
 }
 
 // One host parameter of the patch, presented as params.js does.
@@ -155,10 +171,7 @@ struct Param
         return value;
     }
 
-    float fromNormalised (float proportion) const
-    {
-        return constrain (display.minimum + proportion * (display.maximum - display.minimum));
-    }
+    float fromNormalised (float position) const { return constrain (display.fromNormalised (position)); }
 
     void set (float value)
     {
@@ -228,6 +241,8 @@ public:
             add (prefix + "Waveshape", "Waveform", "WAVE", 1.0f, op, [] (float v) { return "W" + juce::String (juce::roundToInt (v)); }, false, true);
             add (prefix + "Freq Multiplier", "Freq Ratio", "RATIO", 0.0f, op, [] (float v) { return juce::String (v, 2); });
             add (prefix + "Fixed Freq", "Fixed Freq", "FIXED", 0.0f, op, formatFixedFrequency);
+            if (auto* fixed = find (prefix + "Fixed Freq"))
+                fixed->display.skew = 5.0f;
             add (prefix + "Feedback", "Feedback", "FEEDBACK", 1.0f, op, {});
             add (prefix + "KVS", "Key Vel Sens", "KVS", 1.0f, op, {});
             add (prefix + "Rate Scaling", "Rate Scaling", "RATE SCL", 1.0f, op, {});
@@ -397,9 +412,12 @@ public:
     {
         if (juce::approximatelyEqual (wheel.deltaY, 0.0f))
             return;
-        const float direction = wheel.deltaY > 0.0f ? 1.0f : -1.0f;
-        const float step = param.isStepped() ? param.step : (param.display.maximum - param.display.minimum) / 200.0f;
-        changeValue (param.get() + direction * step * (e.mods.isShiftDown() ? 0.1f : 1.0f));
+        const float amount = (wheel.deltaY > 0.0f ? 1.0f : -1.0f) * (e.mods.isShiftDown() ? 0.1f : 1.0f);
+        // A stepped control moves by its step, and the others by 1/200 of their travel.
+        if (param.isStepped())
+            changeValue (param.get() + amount * param.step);
+        else
+            changeValue (param.fromNormalised (juce::jlimit (0.0f, 1.0f, param.display.toNormalised (param.get()) + amount / 200.0f)));
     }
 
 protected:
@@ -1356,39 +1374,73 @@ private:
 
 //==============================================================================
 // index.js voice list: drops down from the LCD over the algorithm chart; a
-// bigger LCD in the same black bezel, the current voice inverted. Clicking
-// anywhere else closes it.
+// bigger LCD in the same black bezel. It shows one bank at a time, with a tab
+// for each bank A-D along the top, and the same 32 buttons show the voices of
+// whichever bank is chosen, the current voice inverted. It opens on the
+// current voice's bank. Clicking anywhere else closes it.
 class VoiceList : public juce::Component
 {
 public:
     std::function<void (int)> onSelect;
 
+    static constexpr int voicesPerBank = TX81ZBridge::voicesPerBank, rows = voicesPerBank / 2;
+    static constexpr int tabHeight = 20, rowPitch = 19, inset = 9 + 8;
+    // Bezel and padding, the tabs, the line under them, two columns of 16 voices.
+    static constexpr int panelHeight = inset + tabHeight + 13 + rows * rowPitch - 1 + inset;
+
     VoiceList() { setWantsKeyboardFocus (false); }
 
-    void setItems (const juce::StringArray& names, juce::Rectangle<int> panelArea)
+    void setItems (const juce::StringArray& programNames, juce::Rectangle<int> panelArea)
     {
         panel = panelArea;
+        names = programNames;
+        inner = panel.reduced (inset);
+        tabs.clear();
         items.clear();
-        for (int i = 0; i < names.size(); ++i)
+        const int banks = (names.size() + voicesPerBank - 1) / voicesPerBank;
+        const int tabWidth = (inner.getWidth() - 4 * (banks - 1)) / juce::jmax (1, banks);
+        for (int b = 0; b < banks; ++b)
         {
-            auto* item = items.add (new Item ("I" + juce::String (i + 1).paddedLeft ('0', 2) + " " + names[i]));
+            auto* tab = tabs.add (new Tab ("BANK " + juce::String::charToString (juce::juce_wchar ('A' + b))));
+            tab->onClick = [this, b] { showBank (b); };
+            tab->setBounds (inner.getX() + b * (tabWidth + 4), inner.getY(), tabWidth, tabHeight);
+            addAndMakeVisible (tab);
+        }
+        const int top = inner.getY() + tabHeight + 13, columnWidth = (inner.getWidth() - 6) / 2;
+        for (int i = 0; i < voicesPerBank; ++i)
+        {
+            auto* item = items.add (new Item());
             item->onClick = [this, i] {
                 if (onSelect)
-                    onSelect (i + 1);
+                    onSelect (bank * voicesPerBank + i + 1);
             };
+            item->setBounds (inner.getX() + (i / rows) * (columnWidth + 6), top + (i % rows) * rowPitch, columnWidth, rowPitch - 1);
             addAndMakeVisible (item);
         }
-        const int rows = (names.size() + 1) / 2;
-        const auto inner = panel.reduced (9 + 8);
-        const int columnWidth = (inner.getWidth() - 6) / 2;
-        for (int i = 0; i < items.size(); ++i)
-            items[i]->setBounds (inner.getX() + (i / rows) * (columnWidth + 6), inner.getY() + (i % rows) * 23, columnWidth, 22);
+        showBank (0);
     }
 
+    // The current voice, shown inverted; the list moves to its bank.
     void setCurrent (int program)
     {
+        current = program;
+        showBank (program >= 1 ? (program - 1) / voicesPerBank : bank);
+    }
+
+    void showBank (int bankIndex)
+    {
+        bank = juce::jlimit (0, juce::jmax (0, tabs.size() - 1), bankIndex);
+        for (int b = 0; b < tabs.size(); ++b)
+            tabs[b]->setToggleState (b == bank, juce::dontSendNotification);
         for (int i = 0; i < items.size(); ++i)
-            items[i]->setToggleState (i + 1 == program, juce::dontSendNotification);
+        {
+            const int program = bank * voicesPerBank + i + 1;
+            const bool exists = program <= names.size();
+            items[i]->setName (exists ? TX81ZBridge::programLabel (program) + " " + names[program - 1] : juce::String());
+            items[i]->setVisible (exists);
+            items[i]->setToggleState (program == current, juce::dontSendNotification);
+        }
+        repaint();
     }
 
     void paint (juce::Graphics& g) override
@@ -1402,6 +1454,9 @@ public:
         const auto screen = outer.reduced (9.0f);
         g.setGradientFill (juce::ColourGradient (colour::lcdLight, 0.0f, screen.getY(), colour::lcdDark, 0.0f, screen.getBottom(), false));
         g.fillRect (screen);
+        // The line under the bank tabs.
+        g.setColour (colour::lcdInk.withAlpha (0.5f));
+        g.fillRect (float (inner.getX()), float (inner.getY() + tabHeight + 6), float (inner.getWidth()), 1.0f);
     }
 
     void mouseDown (const juce::MouseEvent& e) override
@@ -1411,10 +1466,36 @@ public:
     }
 
 private:
+    // A bank tab: outlined, inverted when chosen (index.js .voice-list-tab).
+    class Tab : public juce::Button
+    {
+    public:
+        explicit Tab (const juce::String& text) : juce::Button (text)
+        {
+            setWantsKeyboardFocus (false);
+            setMouseClickGrabsKeyboardFocus (false);
+        }
+
+        void paintButton (juce::Graphics& g, bool highlighted, bool) override
+        {
+            const auto bounds = getLocalBounds().toFloat();
+            if (getToggleState())
+                g.setColour (colour::lcdInk);
+            else
+                g.setColour (colour::lcdInk.withAlpha (highlighted ? 0.15f : 0.0f));
+            g.fillRoundedRectangle (bounds, 1.0f);
+            g.setColour (colour::lcdInk);
+            g.drawRoundedRectangle (bounds.reduced (0.5f), 1.0f, 1.0f);
+            g.setColour (getToggleState() ? colour::lcdLight : colour::lcdInk);
+            g.setFont (monoFont (12.0f).boldened());
+            g.drawText (getName(), bounds, juce::Justification::centred);
+        }
+    };
+
     class Item : public juce::Button
     {
     public:
-        explicit Item (const juce::String& text) : juce::Button (text)
+        Item() : juce::Button ({})
         {
             setWantsKeyboardFocus (false);
             setMouseClickGrabsKeyboardFocus (false);
@@ -1439,8 +1520,11 @@ private:
         }
     };
 
-    juce::Rectangle<int> panel;
+    juce::Rectangle<int> panel, inner;
+    juce::StringArray names;
+    juce::OwnedArray<Tab> tabs;
     juce::OwnedArray<Item> items;
+    int bank = 0, current = -1;
 };
 
 //==============================================================================
@@ -1551,7 +1635,7 @@ public:
         juce::StringArray names;
         for (int program = 1; program <= bridge.getNumVoicePrograms(); ++program)
             names.add (processor.getProgramName (program));
-        voiceList.setItems (names, { centreX, lcdWindow.getBottom() + 4, centreWidth, 9 + 8 + ((names.size() + 1) / 2) * 23 - 1 + 8 + 9 });
+        voiceList.setItems (names, { centreX, lcdWindow.getBottom() + 4, centreWidth, VoiceList::panelHeight });
         voiceList.onSelect = [this] (int program) {
             voiceList.setVisible (false);
             selectProgram (program);
@@ -1897,7 +1981,7 @@ private:
         const auto* volume = model.find ("Volume");
         const auto left = ("ALG " + juce::String (algorithm != nullptr ? juce::roundToInt (algorithm->get()) : 0)).paddedRight (' ', 8);
         const auto right = ("VOL" + juce::String (volume != nullptr ? juce::roundToInt (volume->get()) : 0) + "dB").paddedLeft (' ', 8);
-        setLCDText (("I" + juce::String (program).paddedLeft ('0', 2) + "  " + name).toStdString(), (left + right).toStdString());
+        setLCDText ((TX81ZBridge::programLabel (program) + "  " + name).toStdString(), (left + right).toStdString());
     }
 
     void scheduleIdleDisplay() { idleAt = now() + lcdHoldTime; }

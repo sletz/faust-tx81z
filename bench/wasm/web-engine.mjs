@@ -25,7 +25,7 @@ const load = (name) => ({
 });
 const voice = load("voice"), effect = load("effect");
 const params = JSON.parse(readFileSync(new URL("tx81z-params.json", web), "utf8"));
-const programs = JSON.parse(readFileSync(new URL("../../presets/programs.json", import.meta.url), "utf8"));
+const programs = JSON.parse(readFileSync(new URL("../voices.json", import.meta.url), "utf8"));
 
 // bench/workload.h, events as [frame, packed MIDI message].
 function workloads() {
@@ -40,7 +40,7 @@ function workloads() {
   }
   bass.sort((a, b) => a[0] - b[0]);
   return [
-    ["8-voices", "8 notes held, Organ 1 (sustains)", 5, full],
+    ["8-voices", "8 notes held, Organ 1 (sustains)", 2, full],
     ["bass-line", "bass line, 4 notes/s, LatelyBass", 1, bass],
     ["idle", "no notes", 1, []],
   ];

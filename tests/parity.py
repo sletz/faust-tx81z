@@ -8,11 +8,20 @@ notes through --note, 8 voices, effect.dsp on the mix). Both run in single
 precision at 48 kHz. A case passes when the largest sample difference stays
 60 dB under the reference peak (one documented case has its own bound).
 
+Some factory voices are chaotic: OP4 at feedback 7 with a high level or
+ratio amplifies float rounding until the waveform is no longer the same,
+in Cmajor itself as much as between the engines (see chaos_check). Such a
+voice passes as "chaos" when Cmajor, with OP4's frequency moved by 4 ulps,
+misses the sample bound too, and Faust stays as close to Cmajor as that
+moved Cmajor does in loudness (20 ms RMS envelope) and in spectrum (third
+octaves): the same sound, not the same samples.
+
 Usage: tests/parity.py [-k SUBSTRING] [--keep DIR] [--tolerance-db -60]
 Environment: CMAJ, FAUSTPROBE (default: from PATH).
 """
 
 import argparse
+import cmath
 import json
 import math
 import os
@@ -68,10 +77,11 @@ def build_cases():
     phrase = [(1600, 30000, 48, 100), (33600, 52000, 55, 70), (56000, 76000, 60, 127)]
     chord = [(1600, 40000, p, 96) for p in (48, 52, 55, 59, 62)]
 
-    for n, program in enumerate(PROGRAMS, start=1):
-        cases.append((f"program{n:02d}-{program['name']}", program["values"], phrase + [
+    # The 128 factory voices, A01 to D32.
+    for program in PROGRAMS:
+        cases.append((f"{program['label']}-{program['name']}", program["values"], phrase + [
             (80000, 110000, 36, 80)], 136000))
-        cases.append((f"program{n:02d}-chord", program["values"], chord, 72000))
+        cases.append((f"{program['label']}-chord", program["values"], chord, 72000))
 
     for algorithm in range(1, 9):
         for wave in range(1, 9):
@@ -173,6 +183,68 @@ def compare(reference, candidate):
     return {"peak": peak, "max_error_db": db(worst), "rms_error_db": db(rms), "worst_frame": where}
 
 
+# Statistical comparison of chaotic voices: a 20 ms RMS envelope (windows
+# within 40 dB of the loudest) and a third-octave spectrum averaged over 16
+# Hann windows of 4096 frames (bands within 40 dB of the strongest).
+ENVELOPE_WINDOW = 960
+CHAOS_NUDGE = 2.0 ** -21        # 4 ulps of a float32 frequency setting
+CHAOS_FLOOR = {"envelope_db": 0.5, "spectrum_db": 1.0}
+
+
+def _fft(x):
+    if len(x) == 1:
+        return x
+    even, odd = _fft(x[0::2]), _fft(x[1::2])
+    half = len(x) // 2
+    twiddled = [cmath.exp(-2j * math.pi * k / len(x)) * odd[k] for k in range(half)]
+    return [even[k] + twiddled[k] for k in range(half)] + [even[k] - twiddled[k] for k in range(half)]
+
+
+def envelope(x):
+    w = ENVELOPE_WINDOW
+    return [math.sqrt(sum(v * v for v in x[i:i + w]) / w) for i in range(0, len(x) - w + 1, w)]
+
+
+def third_octaves(x, size=4096, windows=16):
+    hann = [0.5 - 0.5 * math.cos(2 * math.pi * i / size) for i in range(size)]
+    power = [0.0] * (size // 2)
+    for n in range(windows):
+        start = round(n * (len(x) - size) / (windows - 1))
+        spectrum = _fft([complex(x[start + i] * hann[i]) for i in range(size)])
+        for k in range(size // 2):
+            power[k] += abs(spectrum[k]) ** 2
+    edges = [50 * 2 ** (i / 3) for i in range(30)]   # 50 Hz to 20 kHz
+    return [sum(power[k] for k in range(size // 2) if lo <= k * RATE / size < hi)
+            for lo, hi in zip(edges, edges[1:])]
+
+
+def distances(reference, candidate):
+    """Largest level differences, in dB, of the envelopes and the spectra."""
+    def worst(a, b, floor, scale):
+        top = max(a)
+        return max((abs(scale * math.log10(max(p, 1e-30) / max(q, 1e-30)))
+                    for p, q in zip(a, b) if max(p, q) > top * floor), default=0.0)
+    return {"envelope_db": worst(envelope(reference), envelope(candidate), 0.01, 20),
+            "spectrum_db": worst(third_octaves(reference), third_octaves(candidate), 1e-4, 10)}
+
+
+def chaos_check(settings, notes, frames, folder, reference, candidate, tolerance_db, render=None):
+    """For a case that misses the sample bound: renders Cmajor again with OP4's
+    frequency moved by CHAOS_NUDGE. Returns the measures and whether the case
+    passes as chaotic (see the module's docstring)."""
+    moved = dict(settings)
+    key = "osc4FreqMultiplierIn" if settings.get("osc4FreqMultiplierIn", 1.0) else "osc4FixedIn"
+    moved[key] = settings.get(key, next(p["init"] for p in PARAMS if p["id"] == key)) * (1 + CHAOS_NUDGE)
+    nudged = render_cmajor(moved, notes, frames, folder)
+    self_error = compare(reference, nudged)["max_error_db"]
+    own, engines = distances(reference, nudged), distances(reference, candidate)
+    ok = self_error > tolerance_db and all(
+        engines[k] <= max(CHAOS_FLOOR[k], 2 * own[k]) for k in CHAOS_FLOOR)
+    return ok, {"cmajor_nudged_max_error_db": self_error,
+                **{k: engines[k] for k in CHAOS_FLOOR},
+                **{"cmajor_nudged_" + k: own[k] for k in CHAOS_FLOOR}}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("-k", default="", help="only run cases whose name contains this")
@@ -197,22 +269,36 @@ def main():
             ref = render_cmajor(settings, notes, frames, folder)
             got = render_faust(settings, notes, frames, folder)
             result = {"case": name, **compare(ref, got)}
+            ok = result["peak"] > 1e-4 and all(result[k] <= v for k, v in bound.items())
+            chaotic = False
+            if not ok and result["peak"] > 1e-4 and not bounds:
+                chaotic, measures = chaos_check(settings, notes, frames, folder, ref, got,
+                                                args.tolerance_db)
+                result.update(measures)
+                ok = chaotic
             if args.keep:
                 target = args.keep / name
                 target.mkdir(parents=True, exist_ok=True)
                 for f in ("cmajor.wav", "faust.wav", "notes.mid"):
                     shutil.copy(folder / f, target / f)
-        ok = result["peak"] > 1e-4 and all(result[k] <= v for k, v in bound.items())
         failures += not ok
-        results.append({**result, "pass": ok})
-        print(f"{'ok  ' if ok else 'FAIL'} {name:34s} peak {result['peak']:.3f}  "
-              f"max err {result['max_error_db']:7.1f} dB  rms err {result['rms_error_db']:7.1f} dB"
-              f"  (frame {result['worst_frame']})", flush=True)
+        results.append({**result, "pass": ok, "chaotic": chaotic})
+        label = "FAIL" if not ok else "chaos" if chaotic else "ok"
+        line = (f"{label:5s} {name:34s} peak {result['peak']:.3f}  "
+                f"max err {result['max_error_db']:7.1f} dB  rms err {result['rms_error_db']:7.1f} dB"
+                f"  (frame {result['worst_frame']})")
+        if "envelope_db" in result:
+            line += (f"\n      Cmajor moved 4 ulps: max err {result['cmajor_nudged_max_error_db']:6.1f} dB;"
+                     f" envelope {result['envelope_db']:.2f} dB (Cmajor moved {result['cmajor_nudged_envelope_db']:.2f}),"
+                     f" spectrum {result['spectrum_db']:.2f} dB (Cmajor moved {result['cmajor_nudged_spectrum_db']:.2f})")
+        print(line, flush=True)
 
     if args.json:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(results, indent=1))
-    print(f"\n{len(results) - failures}/{len(results)} cases within {args.tolerance_db} dB")
+    chaotic = sum(r["chaotic"] for r in results)
+    print(f"\n{len(results) - failures}/{len(results)} cases pass: {len(results) - failures - chaotic} within "
+          f"{args.tolerance_db} dB, {chaotic} chaotic voices with the same envelope and spectrum")
     return 1 if failures else 0
 
 

@@ -71,38 +71,68 @@ struct TX81ZBridge : private juce::AsyncUpdater
                 programs.push_back (std::move (program));
             }
 
-        // Start on program 1, as the Cmajor patch does ("I01 LatelyBass", whose
-        // values are the DSP defaults). A restored session sets its own program
-        // afterwards.
-        if (processor->getCurrentProgram() == 0 && programs.size() > 1)
-            processor->setCurrentProgram (1);
+        // Start on C15 LatelyBass, as the Cmajor patch does (presetBank.js
+        // initialProgramNumber; its values are the DSP defaults). A restored
+        // session sets its own program afterwards.
+        if (processor->getCurrentProgram() == 0 && int (programs.size()) > initialProgram)
+            processor->setCurrentProgram (initialProgram);
+    }
+
+    // The 128 factory voices, banks A-D of 32: host program n is voice n
+    // (presetBank.js getProgramLabel), A01 to D32; program 0 is "Default".
+    static constexpr int voicesPerBank = 32;
+    static constexpr int initialProgram = 2 * voicesPerBank + 15; // C15 LatelyBass
+
+    static juce::String programLabel (int program)
+    {
+        if (program < 1 || program > 4 * voicesPerBank)
+            return "---";
+        return juce::String::charToString (juce::juce_wchar ('A' + (program - 1) / voicesPerBank))
+             + juce::String ((program - 1) % voicesPerBank + 1).paddedLeft ('0', 2);
     }
 
     int getNumVoicePrograms() const { return int (programs.size()) - 1; }
 
     // Message thread. Loads a host program. Selecting the current one again
     // reloads it (the processor's setCurrentProgram ignores that), since the
-    // Cmajor worker reloads a voice on every program change.
+    // Cmajor worker reloads a voice on every program change. A voice leaves
+    // the controls it does not set (the volume) where they are, as the Cmajor
+    // worker does; the processor's setCurrentProgram, which a host's program
+    // menu calls, resets them to their defaults, so they are put back here.
     void selectProgram (int index)
     {
         if (processor == nullptr || ! juce::isPositiveAndBelow (index, int (programs.size())))
             return;
         ++programLoads;
-        if (index != processor->getCurrentProgram())
-        {
-            processor->setCurrentProgram (index);
-            return;
-        }
         const auto& values = programs[size_t (index)].values;
+        auto find = [&] (juce::RangedAudioParameter& ranged) {
+            auto it = values.find (ranged.getParameterID());
+            return it != values.end() ? it : values.find (ranged.getName (1024));
+        };
+        std::vector<std::pair<juce::RangedAudioParameter*, float>> kept;
         for (auto* parameter : processor->getParameters())
             if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (parameter))
+                if (index > 0 && find (*ranged) == values.end())
+                    kept.emplace_back (ranged, ranged->getValue());
+        if (index != processor->getCurrentProgram())
+            processor->setCurrentProgram (index);
+        else
+            for (auto* parameter : processor->getParameters())
+                if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*> (parameter))
+                {
+                    // "Default" sets every control to its default.
+                    const auto it = find (*ranged);
+                    if (it == values.end() && index > 0)
+                        continue;
+                    ranged->beginChangeGesture();
+                    ranged->setValueNotifyingHost (it != values.end() ? ranged->convertTo0to1 (it->second) : ranged->getDefaultValue());
+                    ranged->endChangeGesture();
+                }
+        for (auto& [ranged, value] : kept)
+            if (! juce::approximatelyEqual (ranged->getValue(), value))
             {
-                auto it = values.find (ranged->getParameterID());
-                if (it == values.end())
-                    it = values.find (ranged->getName (1024));
-                const float target = it != values.end() ? ranged->convertTo0to1 (it->second) : ranged->getDefaultValue();
                 ranged->beginChangeGesture();
-                ranged->setValueNotifyingHost (target);
+                ranged->setValueNotifyingHost (value);
                 ranged->endChangeGesture();
             }
     }
@@ -232,9 +262,8 @@ private:
         std::map<juce::String, float> values;
     };
 
-    // MIDI program n selects voice n + 1 (host program n + 1, after "Default");
-    // the bank has 16 voices, so later programs are ignored, as is the channel
-    // (worker.js).
+    // MIDI program n selects voice n + 1 (host program n + 1, after "Default"):
+    // program changes 1-128 select A01-D32, whatever their channel (worker.js).
     void handleAsyncUpdate() override
     {
         const int program = pendingProgram.exchange (-1);

@@ -17,7 +17,7 @@ const module = new WebAssembly.Module(readFileSync(file));
 let best = Infinity, rms = 0;
 for (let r = 0; r < runs; r += 1) {
   const dsp = new WebAssembly.Instance(module, { env }).exports;
-  dsp.setup(5, rate);                                   // Organ 1
+  dsp.setup(2, rate);                                   // Organ 1 (bench/voices.json)
   for (let k = 0; k < 8; k += 1) dsp.keyOn(k, 48 + 3 * k, 100);
   let sum = 0;
   const start = process.hrtime.bigint();

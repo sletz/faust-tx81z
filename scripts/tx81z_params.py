@@ -64,7 +64,22 @@ def check_faust_params(faustprobe="faustprobe"):
     return errors
 
 
+def check_web_params():
+    """Mismatches between the Cmajor annotations and web/tx81z-params.json,
+    which carries them for the web view (its parameters' ranges and defaults)."""
+    import json
+    web = {p["id"]: p for p in json.loads((ROOT / "web" / "tx81z-params.json").read_text())}
+    errors = []
+    for p in cmajor_parameters():
+        w = web.get(p["id"])
+        if w is None:
+            errors.append(f"{p['id']}: missing from web/tx81z-params.json")
+        elif any(w[k] != p[k] for k in ("name", "min", "max", "step", "init")):
+            errors.append(f"{p['id']}: web/tx81z-params.json differs from the Cmajor annotations")
+    return errors
+
+
 if __name__ == "__main__":
-    problems = check_faust_params()
+    problems = check_faust_params() + check_web_params()
     print("\n".join(problems) or f"{len(cmajor_parameters())} parameters match")
     raise SystemExit(1 if problems else 0)

@@ -1,6 +1,10 @@
 // The note sequences both benchmark harnesses play, block by block.
 // Events land on block boundaries (the same frames for both engines), as a
 // host delivers them with a block-granular MIDI buffer.
+// The two voices are frozen in bench/voices.json: LatelyBass (the patch's
+// initial voice, factory voice C15) and Organ 1, a voice of the 16-voice bank
+// the Cmajor patch had before its 128 factory voices (upstream 2e52bf8936),
+// kept so that the measurements stay comparable.
 #pragma once
 
 #include <cstdint>
@@ -17,7 +21,7 @@ struct Workload
 {
     std::string name;
     std::string description;
-    int program;                 // 1-based index in presets/programs.json
+    int program;                 // 1-based index in bench/voices.json
     std::vector<MidiEvent> events;
 };
 
@@ -27,7 +31,7 @@ inline std::vector<Workload> makeWorkloads (int64_t frames, int rate)
 
     // 8 notes held for the whole run, on a sustaining voice: every voice
     // computes on every sample in both engines — the pure per-voice cost.
-    Workload full { "8-voices", "8 notes held, Organ 1 (sustains)", 5, {} };
+    Workload full { "8-voices", "8 notes held, Organ 1 (sustains)", 2, {} };
     for (int k = 0; k < 8; ++k)
         full.events.push_back ({ 0, 0x90, uint8_t (48 + 3 * k), 100 });
     list.push_back (full);

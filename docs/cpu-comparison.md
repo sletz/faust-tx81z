@@ -43,6 +43,11 @@ builds, on the 8-voice workload).
   1–2 voices.
 - **idle** — no notes.
 
+The two voices are frozen in `bench/voices.json`, so that the figures stay
+comparable: *LatelyBass* is the patch's initial voice (C15 of the factory
+bank), *Organ 1* comes from the 16-voice bank the Cmajor patch had until it
+took the TX81Z's 128 factory voices (upstream 2e52bf8936).
+
 ## Results
 
 | engine | 8-voices | bass-line | idle |

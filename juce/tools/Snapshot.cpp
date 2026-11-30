@@ -142,13 +142,14 @@ int main (int argc, char* argv[])
     check (bridge.activeVoices.load() == 4, "four voices active");
 
     pump (300);
-    save (*editor, folder.getChildFile ("tx81z-program-01.png"));
+    save (*editor, folder.getChildFile ("tx81z-program-C15.png"));
     render (*processor, events ({ juce::MidiMessage::allNotesOff (1) }), 0.1);
 
     std::cout << "Programs\n";
-    check (processor->getNumPrograms() == 17 && processor->getCurrentProgram() == 1,
-           "17 host programs (Default + 16 voices), program 1 selected at start");
-    for (int program = 1; program < processor->getNumPrograms(); ++program)
+    check (processor->getNumPrograms() == 129 && processor->getCurrentProgram() == 79
+               && processor->getProgramName (79) == "LatelyBass",
+           "129 host programs (Default + the 128 factory voices), C15 LatelyBass (79) selected at start");
+    for (int program : { 1, 18, 79, 128 })
     {
         processor->setCurrentProgram (program);
         std::cout << "    " << program << " " << processor->getProgramName (program) << ": Algorithm "
@@ -156,17 +157,17 @@ int main (int argc, char* argv[])
                   << ", Osc 1 Level " << value (*processor, "Osc 1 Level") << ", Osc 4 Freq Multiplier "
                   << value (*processor, "Osc 4 Freq Multiplier") << "\n";
     }
-    processor->setCurrentProgram (5);
-    std::cout << "  program 5 \"" << processor->getProgramName (5) << "\": Algorithm = " << value (*processor, "Algorithm") << "\n";
-    check (processor->getProgramName (5) == "Organ 1" && juce::approximatelyEqual (value (*processor, "Algorithm"), 8.0f),
-           "program 5 is Organ 1, Algorithm 8");
+    processor->setCurrentProgram (18);
+    std::cout << "  program 18 \"" << processor->getProgramName (18) << "\": Algorithm = " << value (*processor, "Algorithm") << "\n";
+    check (processor->getProgramName (18) == "16 8 4 2 F" && juce::approximatelyEqual (value (*processor, "Algorithm"), 8.0f),
+           "program 18 is A18 16 8 4 2 F, Algorithm 8");
     pump (300);
     render (*processor, events ({ juce::MidiMessage::noteOn (1, 60, 0.9f), juce::MidiMessage::noteOn (1, 64, 0.9f) }), 0.3);
     pump (600);
-    save (*editor, folder.getChildFile ("tx81z-program-05-organ.png"));
+    save (*editor, folder.getChildFile ("tx81z-program-A18-organ.png"));
     silence (*processor);
 
-    // The PROGRAM buttons step through the 16 voices and wrap round.
+    // The PROGRAM buttons step through the 128 voices and wrap round.
     auto* next = findChild<juce::Button> (*editor, "Program Next");
     auto* previous = findChild<juce::Button> (*editor, "Program Previous");
     check (next != nullptr && previous != nullptr, "program buttons found");
@@ -174,13 +175,13 @@ int main (int argc, char* argv[])
     {
         next->onClick();
         const int afterNext = processor->getCurrentProgram();
-        processor->setCurrentProgram (16);
+        processor->setCurrentProgram (128);
         next->onClick();
         const int wrappedUp = processor->getCurrentProgram();
         previous->onClick();
         const int wrappedDown = processor->getCurrentProgram();
-        std::cout << "  next from 5 -> " << afterNext << ", next from 16 -> " << wrappedUp << ", previous from 1 -> " << wrappedDown << "\n";
-        check (afterNext == 6 && wrappedUp == 1 && wrappedDown == 16, "program buttons step and wrap round");
+        std::cout << "  next from 18 -> " << afterNext << ", next from 128 -> " << wrappedUp << ", previous from 1 -> " << wrappedDown << "\n";
+        check (afterNext == 19 && wrappedUp == 1 && wrappedDown == 128, "program buttons step and wrap round");
     }
 
     std::cout << "MIDI program change\n";
@@ -189,20 +190,26 @@ int main (int argc, char* argv[])
     std::cout << "  program change 9 -> host program " << processor->getCurrentProgram() << " \""
               << processor->getProgramName (processor->getCurrentProgram()) << "\", Algorithm " << value (*processor, "Algorithm") << "\n";
     check (processor->getCurrentProgram() == 10, "MIDI program change 9 selects host program 10");
-    const float bellsAlgorithm = value (*processor, "Algorithm");
+    const float programAlgorithm = value (*processor, "Algorithm");
     if (auto* algorithm = parameter (*processor, "Algorithm"))
-        algorithm->setValueNotifyingHost (algorithm->convertTo0to1 (bellsAlgorithm == 1.0f ? 2.0f : 1.0f));
+        algorithm->setValueNotifyingHost (algorithm->convertTo0to1 (programAlgorithm == 1.0f ? 2.0f : 1.0f));
     render (*processor, events ({ juce::MidiMessage::programChange (3, 9) }), 0.02);
     pump (100);
     std::cout << "  edited Algorithm, program change 9 again (channel 3) -> Algorithm " << value (*processor, "Algorithm") << "\n";
-    check (juce::approximatelyEqual (value (*processor, "Algorithm"), bellsAlgorithm), "a program change to the current program reloads it");
-    render (*processor, events ({ juce::MidiMessage::programChange (1, 20) }), 0.02);
+    check (juce::approximatelyEqual (value (*processor, "Algorithm"), programAlgorithm), "a program change to the current program reloads it");
+    if (auto* volume = parameter (*processor, "Volume"))
+        volume->setValueNotifyingHost (volume->convertTo0to1 (-20.0f));
+    render (*processor, events ({ juce::MidiMessage::programChange (1, 127) }), 0.02);
     pump (100);
-    std::cout << "  program change 20 -> host program " << processor->getCurrentProgram() << "\n";
-    check (processor->getCurrentProgram() == 10, "program changes beyond the 16 voices are ignored");
+    std::cout << "  Volume -20, program change 127 -> host program " << processor->getCurrentProgram() << " \""
+              << processor->getProgramName (processor->getCurrentProgram()) << "\", Volume " << value (*processor, "Volume") << "\n";
+    check (processor->getCurrentProgram() == 128, "program change 127 selects D32, host program 128");
+    check (juce::approximatelyEqual (value (*processor, "Volume"), -20.0f), "a voice leaves the volume where it is");
+    if (auto* volume = parameter (*processor, "Volume"))
+        volume->setValueNotifyingHost (volume->getDefaultValue());
 
-    std::cout << "Sustain pedal (program 5, Organ 1: full sustain, fast release)\n";
-    selectProgram (*processor, 5);
+    std::cout << "Sustain pedal (program 18, A18 16 8 4 2 F: full sustain, fast release)\n";
+    selectProgram (*processor, 18);
     silence (*processor);
     render (*processor, events ({ juce::MidiMessage::noteOn (1, 60, 0.9f) }), 0.2);
     const auto releasedFree = render (*processor, events ({ juce::MidiMessage::noteOff (1, 60) }), 0.5);
@@ -270,14 +277,20 @@ int main (int argc, char* argv[])
         lcd->onClick();
     pump (200);
     save (*editor, folder.getChildFile ("tx81z-voice-list.png"));
-    if (auto* item = findChild<juce::Button> (*editor, "I09 Warm Pad"))
+    const bool openedOnBankA = findChild<juce::Button> (*editor, "A02 Uprt piano") != nullptr;
+    if (auto* tab = findChild<juce::Button> (*editor, "BANK D"))
+        tab->onClick();
+    pump (200);
+    save (*editor, folder.getChildFile ("tx81z-voice-list-bank-D.png"));
+    if (auto* item = findChild<juce::Button> (*editor, "D26 Tube Bells"))
         item->onClick();
     pump (200);
-    std::cout << "  voice list I09 -> host program " << processor->getCurrentProgram() << " \""
+    std::cout << "  voice list: bank D, D26 -> host program " << processor->getCurrentProgram() << " \""
               << processor->getProgramName (processor->getCurrentProgram()) << "\"\n";
-    check (processor->getCurrentProgram() == 9, "the voice list selects a program");
+    check (openedOnBankA, "the voice list opens on the current voice's bank");
+    check (processor->getCurrentProgram() == 122, "the voice list selects a program in another bank");
     pump (2000); // the LCD goes back to the voice
-    save (*editor, folder.getChildFile ("tx81z-program-09.png"));
+    save (*editor, folder.getChildFile ("tx81z-program-D26.png"));
     editor->setSize (1144, 614); // the opening size: the Cmajor manifest's, 0.8 of the design
     pump (200);
     save (*editor, folder.getChildFile ("tx81z-scaled-0.8.png"));

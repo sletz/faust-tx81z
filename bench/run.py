@@ -61,7 +61,7 @@ FAUST_MASTER_DEV = os.environ.get("FAUST_MASTER_DEV")
 FAUSTPROBE_MASTER_DEV = os.environ.get("FAUSTPROBE_MASTER_DEV")
 FAUSTRS_PROBE = os.environ.get("FAUSTRS_PROBE", str(
     ROOT.parent / "faust-rs" / "target" / "release" / "faustprobe"))
-PROGRAMS = json.loads((ROOT / "presets" / "programs.json").read_text())
+PROGRAMS = json.loads((ROOT / "bench" / "voices.json").read_text())  # see workload.h
 PARAMS = cmajor_parameters()
 
 
@@ -75,7 +75,7 @@ def workloads(frames):
         note = pattern[i % 8]
         bass += [(t, True, note, 80 + 40 * (i % 2)), (t + hold, False, note, 0)]
         t, i = t + step, i + 1
-    return [("8-voices", 5, full), ("bass-line", 1, bass), ("idle", 1, [])]
+    return [("8-voices", 2, full), ("bass-line", 1, bass), ("idle", 1, [])]
 
 
 def build_cpp():

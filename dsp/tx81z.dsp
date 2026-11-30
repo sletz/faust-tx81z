@@ -66,8 +66,8 @@ init(t, i) = ba.take(i + 1, t);
 
 waveshape(i)  = hslider("Osc %n Waveshape",       init(waveInit, i),  1, 8, 1)    with { n = i + 1; };
 level(i)      = hslider("Osc %n Level",           init(levelInit, i), 0, 99, 1)   with { n = i + 1; };
-fixed(i)      = hslider("Osc %n Fixed Freq",      init(fixedInit, i), 0, 1000, 0.1) with { n = i + 1; };
-multiplier(i) = hslider("Osc %n Freq Multiplier", init(multInit, i),  0, 16, 0.01) with { n = i + 1; };
+fixed(i)      = hslider("Osc %n Fixed Freq",      init(fixedInit, i), 0, 32640, 0.1) with { n = i + 1; };
+multiplier(i) = hslider("Osc %n Freq Multiplier", init(multInit, i),  0, 28, 0.0001) with { n = i + 1; };
 feedback(i)   = hslider("Osc %n Feedback",        init(fbInit, i),    0, 7, 1)    with { n = i + 1; };
 attackRate(i) = hslider("Osc %n Attack Rate",     init(arInit, i),    0, 31, 1)   with { n = i + 1; };
 decayRate1(i) = hslider("Osc %n Decay Rate 1",    init(d1rInit, i),   0, 31, 1)   with { n = i + 1; };

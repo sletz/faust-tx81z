@@ -8,6 +8,8 @@ to Faust, with:
 - `dsp/` — the instrument in Faust (`tx81z.dsp`: one voice; `effect`: the
   shared output stage), with the 51 parameters of the Cmajor patch under the
   same names, ranges and defaults;
+- `presets/` — the patch's preset bank, the TX81Z's 128 factory voices
+  (banks A–D, A01 to D32), shared by every host;
 - `web/` — a WebAssembly version (built with faust-rs) that runs the original
   Cmajor panel and worker unchanged on a Faust engine;
 - `juce/` — an AU / VST3 / standalone plugin built with `faust2juce` and a
@@ -34,8 +36,8 @@ plan first (`docs/porting-plan.md`), then the DSP, an independent check
 ```sh
 make help          # the list of targets
 make check         # compile dsp/ with faust and faust-rs, compare parameters with Cmajor
-make parity        # Faust vs the original patch, 111 cases
-make web-check     # the web engine vs the original patch, 33 cases
+make parity        # Faust vs the original patch, 335 cases
+make web-check     # the web engine vs the original patch, 257 cases
 make web-serve     # http://127.0.0.1:8089/web/
 make bench         # CPU comparison
 make bench-wasm    # CPU cost of the WebAssembly versions, in Node
@@ -79,9 +81,10 @@ keeps each voice exactly as long as its envelopes.
 `tests/parity.py` renders the original `reference/cmajor/TX81Z.cmajor` with
 `cmaj render` (its defaults rewritten per case, notes in a MIDI file) and
 `dsp/tx81z.dsp` with faustprobe (8 voices, same notes), both in single
-precision at 48 kHz, and compares the samples: **111 / 111 cases within
-−60 dB** of the reference peak (most between −80 and −130 dB). Cases: the 16
-programs (a phrase and a 5-note chord each), the 8 algorithms × 8 waveshapes,
+precision at 48 kHz, and compares the samples: **335 / 335 cases pass, 315
+within −60 dB** of the reference peak (most between −80 and −130 dB) **and 20
+chaotic voices with the same envelope and spectrum** (below). Cases: the 128
+factory voices (a phrase and a 5-note chord each), the 8 algorithms × 8 waveshapes,
 feedback, fixed frequencies, ratios, transpose, volume, velocity and rate
 scaling, release during the attack, retriggers, a note ended by decay 2, a
 held decay-1 level, negative phases, 8 voices, extreme notes. One case,
@@ -89,9 +92,25 @@ feedback 7 on all four operators, crosses a period-doubling transient that
 amplifies float rounding to −43 dB for about ten samples (rms −84 dB) and has
 its own bound.
 
+**Chaotic voices.** Among the factory voices, those with OP4 at feedback 7 and
+a high level or ratio (PumpOrgan, Voices, SqncrBass, MalibuNite, FM Hi-Hats,
+Snare 2…) amplify float rounding until the waveform itself changes: moving
+OP4's frequency by 4 ulps (2⁻²¹) makes `cmaj render` miss the −60 dB bound
+against itself, by as much as Faust does against it (up to +5 dB on
+MalibuNite, which is noise). For these, sample equality means nothing; a case
+that misses the bound passes as *chaos* when Cmajor moved by 4 ulps misses it
+too, and Faust is as close to Cmajor as that moved Cmajor in loudness
+(20 ms RMS envelope) and in spectrum (third octaves), with floors of 0.5 and
+1 dB: the same sound, not the same samples. 20 cases, 13 voices, all with
+OP4 feedback 7; the largest differences are 0.7 dB of envelope and 3.4 dB of
+spectrum (MalibuNite's chord, Cmajor moved: 3.4 dB). The parity output prints
+both measures for each.
+
 `tests/web_parity.py` runs the web engine (the WASM modules and the
-JavaScript voice host) in Node against the same reference: **33 / 33 within
-−60 dB**, plus one informative voice-stealing case (below).
+JavaScript voice host) in Node against the same reference: **257 / 257 pass,
+213 within −60 dB and 44 chaotic** (the JavaScript `Math.sin` of the
+WASM engine computes in double, so more voices diverge), plus one
+informative voice-stealing case (below).
 
 Two behaviours of `cmaj render` itself shape the test grid: it drops a MIDI
 event that falls exactly on the start of one of its 512-frame blocks, and
@@ -142,7 +161,7 @@ C++ of faust-rs).
 
 ## JUCE plugin
 
-![The JUCE editor on program 5, Organ 1](docs/images/juce-editor.png)
+![The JUCE editor on A18, 16 8 4 2 F](docs/images/juce-editor.png)
 
 ```sh
 make juce-export              # faust2juce -nvoices 8 -effect auto -midi -presets → generated/juce/tx81z
@@ -153,8 +172,12 @@ make juce-snapshot            # offscreen checks, editor PNGs in test-results/ju
 
 `scripts/juce_presets.py` turns `presets/programs.json` into
 `presets/juce-presets.json`, keyed by Faust label, which `faust2juce -presets`
-exposes as host programs: "Default", then the 16 voices, so host program N is
-Cmajor program N. The project builds with `juce/CMakeLists.txt` and JUCE 8
+exposes as host programs: "Default", then the 128 factory voices, so host
+program N is Cmajor program N (A01 is 1, D32 is 128); the plugin starts on
+C15 LatelyBass, as the patch does. A voice does not set the volume: the
+PROGRAM buttons, the voice list (one tab per bank) and MIDI program changes
+leave it where it is, as the Cmajor worker does, but a host's program menu
+goes through the export's `setCurrentProgram`, which resets it to −6 dB. The project builds with `juce/CMakeLists.txt` and JUCE 8
 instead of Projucer; without `JUCE_DIR`, CMake downloads JUCE 8.0.10. Pass
 `-DTX81Z_INSTALL_PLUGINS=ON` to copy the AU and VST3 to
 `~/Library/Audio/Plug-Ins` after each build.
@@ -190,7 +213,7 @@ recall; no auval or pluginval run.
 
 ```text
 dsp/            tx81z.dsp (voice + effect), effect.dsp (the effect alone)
-presets/        programs.json: the 16 programs of the Cmajor preset bank
+presets/        programs.json: the 128 factory voices of the Cmajor preset bank
 reference/      the Cmajor patch, as published (GPLv3), and its upstream commit
 tests/          parity.py, web_parity.py, render-web.mjs
 bench/          bench.cpp (C++ harness), run.py, gen_bench.py, workload.h,

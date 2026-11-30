@@ -7,9 +7,10 @@ architecture `juce/juce-plugin.cpp`). The labels of `dsp/tx81z.dsp` are the
 Cmajor endpoint names ("Osc 1 Waveshape", "Volume"...), so the presets are
 keyed by label, read from the Cmajor annotations through `tx81z_params.py`.
 
-The 16 voices keep their order: the plugin lists them as host programs 1-16
-after program 0, "Default", so host program N is the Cmajor program N
-(`reference/cmajor/gui/presets/presetBank.js`).
+The 128 factory voices keep their order: the plugin lists them as host
+programs 1-128 after program 0, "Default", so host program N is the Cmajor
+program N, A01 to D32 (`reference/cmajor/gui/presets/presetBank.js`). A voice
+does not set the volume.
 
 Usage: python3 scripts/juce_presets.py [output.json]
 """
