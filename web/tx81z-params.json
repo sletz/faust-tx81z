@@ -102,7 +102,7 @@
   "id": "osc1FixedIn",
   "name": "Osc 1 Fixed Freq",
   "min": 0.0,
-  "max": 1000.0,
+  "max": 32640.0,
   "step": 0.0,
   "init": 0.0,
   "key": "Osc_1_Fixed_Freq"
@@ -111,7 +111,7 @@
   "id": "osc2FixedIn",
   "name": "Osc 2 Fixed Freq",
   "min": 0.0,
-  "max": 1000.0,
+  "max": 32640.0,
   "step": 0.0,
   "init": 0.0,
   "key": "Osc_2_Fixed_Freq"
@@ -120,7 +120,7 @@
   "id": "osc3FixedIn",
   "name": "Osc 3 Fixed Freq",
   "min": 0.0,
-  "max": 1000.0,
+  "max": 32640.0,
   "step": 0.0,
   "init": 0.0,
   "key": "Osc_3_Fixed_Freq"
@@ -129,7 +129,7 @@
   "id": "osc4FixedIn",
   "name": "Osc 4 Fixed Freq",
   "min": 0.0,
-  "max": 1000.0,
+  "max": 32640.0,
   "step": 0.0,
   "init": 0.0,
   "key": "Osc_4_Fixed_Freq"
@@ -138,7 +138,7 @@
   "id": "osc1FreqMultiplierIn",
   "name": "Osc 1 Freq Multiplier",
   "min": 0.0,
-  "max": 16.0,
+  "max": 28.0,
   "step": 0.0,
   "init": 0.5,
   "key": "Osc_1_Freq_Multiplier"
@@ -147,7 +147,7 @@
   "id": "osc2FreqMultiplierIn",
   "name": "Osc 2 Freq Multiplier",
   "min": 0.0,
-  "max": 16.0,
+  "max": 28.0,
   "step": 0.0,
   "init": 0.5,
   "key": "Osc_2_Freq_Multiplier"
@@ -156,7 +156,7 @@
   "id": "osc3FreqMultiplierIn",
   "name": "Osc 3 Freq Multiplier",
   "min": 0.0,
-  "max": 16.0,
+  "max": 28.0,
   "step": 0.0,
   "init": 1.0,
   "key": "Osc_3_Freq_Multiplier"
@@ -165,7 +165,7 @@
   "id": "osc4FreqMultiplierIn",
   "name": "Osc 4 Freq Multiplier",
   "min": 0.0,
-  "max": 16.0,
+  "max": 28.0,
   "step": 0.0,
   "init": 1.0,
   "key": "Osc_4_Freq_Multiplier"

@@ -10,25 +10,25 @@
 	"outputs": 2,
 	"sr_index": 0,
 	"meta": [ 
-		{ "/usr/local/share/faust/basics.lib/name": "Faust Basic Element Library" },
-		{ "/usr/local/share/faust/basics.lib/sAndH:author": "Romain Michon" },
-		{ "/usr/local/share/faust/basics.lib/version": "1.23.9" },
-		{ "/usr/local/share/faust/maths.lib/author": "GRAME" },
-		{ "/usr/local/share/faust/maths.lib/copyright": "GRAME" },
-		{ "/usr/local/share/faust/maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception" },
-		{ "/usr/local/share/faust/maths.lib/name": "Faust Math Library" },
-		{ "/usr/local/share/faust/maths.lib/version": "2.9.5" },
-		{ "/usr/local/share/faust/platform.lib/name": "Generic Platform Library" },
-		{ "/usr/local/share/faust/platform.lib/version": "1.3.2" },
-		{ "/usr/local/share/faust/signals.lib/name": "Faust Routing Library" },
-		{ "/usr/local/share/faust/signals.lib/version": "1.8.2" },
 		{ "author": "Faust port of the Cmajor TX81Z example" },
+		{ "basics.lib/name": "Faust Basic Element Library" },
+		{ "basics.lib/sAndH:author": "Romain Michon" },
+		{ "basics.lib/version": "1.23.9" },
 		{ "compile_options": "-lang wasm -single" },
 		{ "description": "4-operator FM synthesiser, port of the Cmajor TX81Z patch" },
 		{ "filename": "tx81z.dsp" },
 		{ "license": "GPL-3.0-or-later" },
+		{ "maths.lib/author": "GRAME" },
+		{ "maths.lib/copyright": "GRAME" },
+		{ "maths.lib/license": "LicenseRef-LGPL-2.1-or-later-with-Faust-exception" },
+		{ "maths.lib/name": "Faust Math Library" },
+		{ "maths.lib/version": "2.9.5" },
 		{ "name": "TX81Z" },
 		{ "nvoices": "8" },
+		{ "platform.lib/name": "Generic Platform Library" },
+		{ "platform.lib/version": "1.3.2" },
+		{ "signals.lib/name": "Faust Routing Library" },
+		{ "signals.lib/version": "1.8.2" },
 		{ "tail_sec": "4" },
 		{ "version": "1.0" }
 	],
@@ -118,7 +118,7 @@
 					"index": 220,
 					"init": 0,
 					"min": 0,
-					"max": 1000,
+					"max": 32640,
 					"step": 0.1
 				},
 				{
@@ -130,8 +130,8 @@
 					"index": 224,
 					"init": 0.5,
 					"min": 0,
-					"max": 16,
-					"step": 0.01
+					"max": 28,
+					"step": 0.0001
 				},
 				{
 					"type": "hslider",
@@ -262,7 +262,7 @@
 					"index": 164,
 					"init": 0,
 					"min": 0,
-					"max": 1000,
+					"max": 32640,
 					"step": 0.1
 				},
 				{
@@ -274,8 +274,8 @@
 					"index": 168,
 					"init": 0.5,
 					"min": 0,
-					"max": 16,
-					"step": 0.01
+					"max": 28,
+					"step": 0.0001
 				},
 				{
 					"type": "hslider",
@@ -406,7 +406,7 @@
 					"index": 204,
 					"init": 0,
 					"min": 0,
-					"max": 1000,
+					"max": 32640,
 					"step": 0.1
 				},
 				{
@@ -418,8 +418,8 @@
 					"index": 208,
 					"init": 1,
 					"min": 0,
-					"max": 16,
-					"step": 0.01
+					"max": 28,
+					"step": 0.0001
 				},
 				{
 					"type": "hslider",
@@ -550,7 +550,7 @@
 					"index": 188,
 					"init": 0,
 					"min": 0,
-					"max": 1000,
+					"max": 32640,
 					"step": 0.1
 				},
 				{
@@ -562,8 +562,8 @@
 					"index": 192,
 					"init": 1,
 					"min": 0,
-					"max": 16,
-					"step": 0.01
+					"max": 28,
+					"step": 0.0001
 				},
 				{
 					"type": "hslider",
