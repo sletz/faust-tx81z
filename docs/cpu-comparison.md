@@ -91,6 +91,84 @@ Run-to-run spread on this machine is a few percent; read differences under
   instead of per-sample (see the README) took the default cert8 build from
   303 to 256 ns at 8 voices.
 
+## WebAssembly
+
+The web version runs the voice and the output stage as WebAssembly modules
+built by faust-rs, hosted by `web/tx81z-engine.js` (8 voices, 128-frame
+blocks, the AudioWorklet quantum). Measured in Node 22.12 (V8, the engine of
+Chrome) on 2026-11-30, same machine, same workloads and protocol (30 s, best
+of 5). Reproduce with `make bench-wasm` (after `make web` and `make bench`;
+`bench/wasm/run.py`, `test-results/bench-wasm.json`). Safari (JavaScriptCore)
+and Firefox (SpiderMonkey) were not measured.
+
+| engine | 8-voices | bass-line | idle |
+| --- | --- | --- | --- |
+| **faustrs-wasm** (`faust-rs -lang wasm`, what the web version runs) | **1682 (8.08 %)** | **455 (2.18 %)** | 4 (0.02 %) |
+| faustrs-wasm, then `wasm-opt -O3` | 1746 (8.38 %) | 455 (2.19 %) | 3 (0.02 %) |
+| faust-wasm (cert8, `faust -lang wasm`) | 1497 (7.18 %) | 379 (1.82 %) | 5 (0.03 %) |
+
+The native rows rerun in the same session gave, at 8 voices: faustopt-cpp
+185, cmajor-cpp 226, faust-cpp 256, faustrs-cpp 290. **The web version costs
+5.8× the C++ of the same compiler** (1682 vs 290), and 9× the best native
+build. In absolute terms, 8 % of a core for 8 sounding voices: real time with
+a wide margin. Every WebAssembly row renders the same sound (RMS 1.074136 at
+8 voices, the value of faustrs-cpp).
+
+### Where the factor comes from
+
+The Faust wasm backends import the transcendental functions from JavaScript
+(`env._sinf`, `_fmodf`, `_expf`, `_powf`). At 8 voices a frame makes 32 calls
+of `_sinf` (one per operator) and 64 of `_fmodf` (the phase wraps); counted by
+wrapping the imports. Replacing them with empty functions (a wrong sound, for
+timing only) saves about 450 ns for `sin` and 145 ns for `fmod`: about 14 ns
+and 2 ns per call, the crossing from wasm to JavaScript included. The C++
+backends inline both (`faustsin17f`, `faustfmodf`).
+
+Two experiments separate the remaining parts:
+
+- **sin and fmod inside the module.** `bench/wasm/envmath.c` implements
+  `_sinf` (reduction by π in double, odd polynomial of degree 15, error
+  < 1e-9) and `_fmodf` (`a - trunc(a / b) * b` in double, exact for the only
+  divisor here, 1), and `wasm-merge` resolves the modules' imports with them,
+  then `wasm-opt -O3` inlines them.
+- **The C++ of `bench/generated` compiled to wasm by clang -O3**
+  (`bench/wasm/engine.cpp`, the 8 voices and the output stage, without libc;
+  the math functions it calls are imported from JavaScript like the Faust
+  modules', or `sinf` is computed in the module with the same polynomial,
+  `-DSIN_IN_WASM`). LLVM inlines `fmodf(x, 1.0f)` itself: these modules never
+  import `fmodf`. 8-voices workload only.
+
+| engine, 8 voices | sin, fmod from JS | sin, fmod in the module | native C++ |
+| --- | --- | --- | --- |
+| faust-rs wasm backend | 1682 | 793 | |
+| cert8 wasm backend | 1497 | 535 | |
+| clang → wasm, faustrs C++ | 886 | 411 | 290 |
+| clang → wasm, faust C++ (cert8) | 824 | 430 | 256 |
+| clang → wasm, faustopt C++ (`-lang ocpp -ss 8`) | 747 | 367 | 185 |
+
+(The clang rows compute only `sinf` in the module; their fmod is already
+inline.)
+
+So, at 8 voices:
+
+- **V8 itself** costs 1.4 to 2× native on LLVM-optimised wasm (411 vs 290,
+  430 vs 256, 367 vs 185); likely causes, not measured one by one: no fused
+  multiply-add in wasm, guarded memory accesses, a JIT that optimises less
+  than clang's back end. The best
+  measured wasm, 367 ns, is level with the libfaust LLVM JIT (322) and the
+  Cmajor JIT (337).
+- **sin and fmod called in JavaScript** cost a factor 2.1 (clang modules) to
+  2.8 (cert8 backend). Computing them in the module is the largest gain
+  available to the Faust wasm backends: the web version would go from 1682 to
+  793 ns with no other change.
+- **The wasm code of the backends**, once the calls are gone: cert8 is 1.3×
+  the clang-compiled C++ (535 vs 430) and faust-rs 1.9× (793 vs 411), or 1.5×
+  cert8. `wasm-opt -O3` does not recover it (1746 vs 1682: Binaryen does not
+  do the scheduling and scalar replacement clang does on the C++).
+- The JavaScript host (the mix of the voices, one `compute` call per voice
+  and block) is negligible: timed apart, the 8 voices' `compute` calls alone
+  cost 1665 ns.
+
 ## Choosing the options: fcautotool, then the real workload
 
 `fcautotool --full dsp/tx81z.dsp` elected, with its C++ judge set to the

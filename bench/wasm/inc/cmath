@@ -1,0 +1,15 @@
+#pragma once
+#include <math.h>
+namespace std {
+inline float sin(float x) { return sinf(x); } inline float cos(float x) { return cosf(x); }
+inline float fmod(float a, float b) { return fmodf(a, b); } inline float exp(float x) { return expf(x); }
+inline float exp2(float x) { return exp2f(x); } inline float pow(float a, float b) { return powf(a, b); }
+inline float log(float x) { return logf(x); } inline float log10(float x) { return log10f(x); }
+inline float tan(float x) { return tanf(x); } inline float fabs(float x) { return fabsf(x); }
+inline float fmin(float a, float b) { return fminf(a, b); } inline float fmax(float a, float b) { return fmaxf(a, b); }
+inline float floor(float x) { return floorf(x); } inline float ceil(float x) { return ceilf(x); }
+inline float rint(float x) { return rintf(x); } inline float sqrt(float x) { return sqrtf(x); }
+inline float round(float x) { return roundf(x); } inline float copysign(float a, float b) { return copysignf(a, b); }
+inline float remainder(float a, float b) { return remainderf(a, b); }
+inline int abs(int x) { return x < 0 ? -x : x; }
+}

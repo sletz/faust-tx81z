@@ -38,6 +38,7 @@ make parity        # Faust vs the original patch, 111 cases
 make web-check     # the web engine vs the original patch, 33 cases
 make web-serve     # http://127.0.0.1:8089/web/
 make bench         # CPU comparison
+make bench-wasm    # CPU cost of the WebAssembly versions, in Node
 ```
 
 ## Port
@@ -135,7 +136,9 @@ the browser's local storage. Idle voices are not computed.
 
 ## CPU comparison
 
-See [`docs/cpu-comparison.md`](docs/cpu-comparison.md).
+See [`docs/cpu-comparison.md`](docs/cpu-comparison.md), with the cost of the
+WebAssembly version (8 sounding voices: 8 % of a core in V8, 5.8× the native
+C++ of faust-rs).
 
 ## JUCE plugin
 
@@ -190,7 +193,8 @@ dsp/            tx81z.dsp (voice + effect), effect.dsp (the effect alone)
 presets/        programs.json: the 16 programs of the Cmajor preset bank
 reference/      the Cmajor patch, as published (GPLv3), and its upstream commit
 tests/          parity.py, web_parity.py, render-web.mjs
-bench/          bench.cpp (C++ harness), run.py, gen_bench.py, workload.h
+bench/          bench.cpp (C++ harness), run.py, gen_bench.py, workload.h,
+                wasm/ (the WebAssembly versions in Node)
 web/            the web version
 juce/           the plugin
 scripts/        parameter table, WAV/MIDI helpers, preset export, web server

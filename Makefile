@@ -7,7 +7,7 @@ CMAJ ?= cmaj
 PYTHON ?= python3
 PORT ?= 8089
 
-.PHONY: help check parity web web-check web-serve pages bench cpp rust clean
+.PHONY: help check parity web web-check web-serve pages bench bench-wasm cpp rust clean
 
 help:
 	@printf '%s\n' \
@@ -20,6 +20,7 @@ help:
 	  '  make web-serve    Serve the web version at http://127.0.0.1:$(PORT)/web/' \
 	  '  make pages        Rebuild web/dsp and commit web/ to the gh-pages branch (then git push origin gh-pages)' \
 	  '  make bench        CPU comparison: Cmajor and Faust, C++ and JIT (test-results/bench.json)' \
+	  '  make bench-wasm   CPU cost of the WebAssembly versions in Node (after web and bench)' \
 	  '  make cpp | rust   Export the voice and the output stage to generated/' \
 	  '  make juce-export  Export the plugin with faust2juce to generated/juce/tx81z' \
 	  '  make juce         Build the AU/VST3/standalone plugin with the custom editor' \
@@ -30,7 +31,8 @@ help:
 	  'Variables: FAUST=$(FAUST) FAUSTRS=$(FAUSTRS) FAUSTPROBE=$(FAUSTPROBE) CMAJ=$(CMAJ) PORT=$(PORT)' \
 	  '  bench needs FAUSTPROBE to be the libfaust faustprobe (tools/faustprobe of a Faust build)' \
 	  '  bench also takes FAUST_MASTER_DEV / FAUSTPROBE_MASTER_DEV (a Faust built from master-dev)' \
-	  '  and FAUSTRS_PROBE (the faust-rs faustprobe, default ../faust-rs/target/release/faustprobe)'
+	  '  and FAUSTRS_PROBE (the faust-rs faustprobe, default ../faust-rs/target/release/faustprobe)' \
+	  '  bench-wasm needs binaryen and a clang with the wasm32 target: CLANG_WASM=$(CLANG_WASM) WASM_LD=$(WASM_LD)'
 
 check:
 	"$(FAUST)" dsp/tx81z.dsp -o /dev/null
@@ -68,6 +70,12 @@ pages:
 
 bench:
 	CMAJ="$(CMAJ)" FAUST="$(FAUST)" FAUSTRS="$(FAUSTRS)" FAUSTPROBE="$(FAUSTPROBE)" $(PYTHON) -I bench/run.py
+
+CLANG_WASM ?= clang++
+WASM_LD ?= wasm-ld
+
+bench-wasm: web
+	FAUST="$(FAUST)" CLANG_WASM="$(CLANG_WASM)" WASM_LD="$(WASM_LD)" $(PYTHON) -I bench/wasm/run.py
 
 cpp rust:
 	mkdir -p generated
