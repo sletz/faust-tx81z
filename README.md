@@ -157,7 +157,9 @@ the browser's local storage. Idle voices are not computed.
 
 See [`docs/cpu-comparison.md`](docs/cpu-comparison.md), with the cost of the
 WebAssembly version (8 sounding voices: 8 % of a core in V8, 5.8× the native
-C++ of faust-rs).
+C++ of faust-rs) and of the Faust code compiled to Cmajor (`faust -lang
+cmajor-poly` in the original patch's graph: 1.5× Faust's C++, 1.7× the
+original patch).
 
 ## JUCE plugin
 

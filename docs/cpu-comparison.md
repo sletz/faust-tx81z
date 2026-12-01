@@ -18,12 +18,14 @@ use faustprobes with the fixes of that analysis, at `--opt-level -1`.
 | Label | What runs |
 | --- | --- |
 | `cmajor-cpp` | `cmaj generate --target=cpp` of the original patch, `clang++ -O3` |
+| `cmajfaust-cpp` | the same of the Faust code compiled to Cmajor (see [Faust compiled to Cmajor](#faust-compiled-to-cmajor)) |
 | `faust-cpp` | Faust **cert8** (`master-dev-certification-8`, 7bd9b349c, the installed `faust`), default options (`-lang cpp`) |
 | `faustopt-cpp` | cert8 with the options found below: `-lang ocpp -ss 8` |
 | `faustmd-cpp` | Faust **master-dev** (ba7873735, 2.95.5), default options |
 | `faustmdopt-cpp` | master-dev with `-lang ocpp -ss 9 -ls-R 32 -ls-U 4` |
 | `faustrs-cpp` | `faust-rs -lang cpp` (0.9.6) |
 | `cmajor-jit` | `cmaj render` (LLVM JIT); cost = render(31 s) − render(1 s), so compilation and start-up cancel out (WAV writing remains) |
+| `cmajfaust-jit` | the same, on the Faust code compiled to Cmajor |
 | `libfaust-llvm` | faustprobe of cert8 (libfaust LLVM JIT, 7bd9b349c + the fixes, now commits b5acf4517, 9d0ce40b9 and 16dbeab18 of `master-dev-certification-8`), `--opt-level -1`, its `--time` compute figure |
 | `faustmd-llvm` | the same from master-dev (ba7873735 + the same patch) |
 | `faustrs-cranelift`, `faustrs-llvm` | the faust-rs faustprobe (c833b91c, built with `--features llvm`, LLVM 21), Cranelift and LLVM ORC engines at their default levels (0 and -1) |
@@ -95,6 +97,58 @@ Run-to-run spread on this machine is a few percent; read differences under
   removing it). Making the envelope rates and phase increments event-driven
   instead of per-sample (see the README) took the default cert8 build from
   303 to 256 ns at 8 voices.
+
+## Faust compiled to Cmajor
+
+Faust also generates Cmajor. `bench/gen_bench.py` compiles `dsp/tx81z.dsp`
+and `dsp/effect.dsp` with `faust -lang cmajor-poly` (cert8), and puts the two
+processors in a graph with the endpoints of the original patch (same IDs,
+types and annotations) and its `std::voices::VoiceAllocator (8)`, which
+gives each voice its note as the Faust `key`, `gain` and `gate`
+(`bench/generated/cmajfaust`). The same harness and the same `cmaj render`
+measurement then run it: `cmajfaust-cpp` is its `cmaj generate
+--target=cpp`, `cmajfaust-jit` its `cmaj render`. Measured on 2026-12-01,
+same machine and protocol (30 s, best of 5; `bench/run.py --only ...`, and
+`FAUST_TUNED_OPTS="-lang ocpp -ss 8"` for the faustopt row), with the
+reference rows rerun in the same session:
+
+| engine | 8-voices | bass-line | idle |
+| --- | --- | --- | --- |
+| cmajor-cpp (the original patch) | 234 (1.12 %) | 100 (0.48 %) | 76 (0.36 %) |
+| **cmajfaust-cpp** (Faust → Cmajor → C++) | **394 (1.89 %)** | **238 (1.14 %)** | **213 (1.02 %)** |
+| faust-cpp (cert8) | 262 (1.26 %) | 77 (0.37 %) | 4 (0.02 %) |
+| faustopt-cpp (cert8, `-lang ocpp -ss 8`) | 194 (0.93 %) | 59 (0.28 %) | 4 (0.02 %) |
+| faustrs-cpp | 291 (1.40 %) | 81 (0.39 %) | 3 (0.01 %) |
+| cmajor-jit (the original patch) | 323 (1.55 %) | 111 (0.54 %) | 71 (0.34 %) |
+| **cmajfaust-jit** (Faust → Cmajor, `cmaj render`) | **567 (2.72 %)** | **311 (1.49 %)** | **264 (1.27 %)** |
+
+- **The same DSP code costs 1.5× more through Cmajor than in Faust's C++**:
+  394 against 262 ns at 8 voices (cert8, default options), and 1.7× the
+  original Cmajor patch (234). The JIT keeps the ratio: 567 against 323 for
+  the original.
+- **Every voice always computes.** A Cmajor graph runs its 8 voices on every
+  sample, played or not, where `mydsp_poly` skips the silent ones: idle costs
+  213 ns (about 27 ns per voice computing silence) against 4. The original
+  patch, which also runs its 8 voices, idles at 76 ns.
+- Per voice, 8 sounding voices cost about 49 ns each through Cmajor against
+  33 in the Faust C++. The generated processor computes one sample per `loop`
+  iteration, with a test of its control-change flag (`fUpdated`) on every
+  sample, and Cmajor's code generation instead of clang on Faust's C++ loop;
+  likely causes, not measured one by one.
+
+**The sound.** `tests/parity.py --cmajor-patch bench/generated/cmajfaust/TX81Z.cmajorpatch`
+runs the parity suite on this patch instead of the Faust code
+(`test-results/parity-cmajfaust.json`): 304 / 335 cases pass, 228 within
+−60 dB and 76 chaotic with the same envelope and spectrum. Of the 31 others,
+28 differ by −13 to −59 dB sample by sample with the same envelope and
+spectrum (within 0.03 dB): a drift that grows over a held note (A06's chord,
+op 4 at a fixed 80 Hz: −64 dB after 4000 frames, −51 dB after 12 000, then
+steady), a phase computed with a slightly different rounding in the code
+Cmajor generates from Faust's, which faustprobe and the Faust C++ do not
+have. The last three are chaotic cases that this drift moves further than
+the criterion allows (`velocity-kvs7`, B29's chord, `feedback-all-7`). On the
+benchmark's 8-voice workload the output RMS is that of `faust-cpp`
+(1.073975).
 
 ## WebAssembly
 

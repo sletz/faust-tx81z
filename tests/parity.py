@@ -16,7 +16,11 @@ misses the sample bound too, and Faust stays as close to Cmajor as that
 moved Cmajor does in loudness (20 ms RMS envelope) and in spectrum (third
 octaves): the same sound, not the same samples.
 
-Usage: tests/parity.py [-k SUBSTRING] [--keep DIR] [--tolerance-db -60]
+With --cmajor-patch, the candidate is that Cmajor patch rendered by `cmaj
+render` instead of the Faust code run by faustprobe: bench/generated/cmajfaust,
+the Faust code compiled to Cmajor (bench/gen_bench.py), has the same endpoints.
+
+Usage: tests/parity.py [-k SUBSTRING] [--keep DIR] [--tolerance-db -60] [--cmajor-patch PATCH]
 Environment: CMAJ, FAUSTPROBE (default: from PATH).
 """
 
@@ -124,24 +128,30 @@ def build_cases():
     return cases
 
 
-def patched_cmajor(settings, folder):
-    """Copies the patch with its init annotations replaced by the case's settings."""
-    source = (ROOT / "reference" / "cmajor" / "TX81Z.cmajor").read_text()
+def patched_cmajor(settings, folder, patch=ROOT / "reference" / "cmajor" / "TX81Z.cmajorpatch"):
+    """Copies a patch (the original by default) with the init annotations of its
+    endpoints replaced by the case's settings; without its view and worker."""
+    manifest = json.loads(patch.read_text())
+    sources = manifest["source"] if isinstance(manifest["source"], list) else [manifest["source"]]
+    texts = {name: (patch.parent / name).read_text() for name in sources}
     for endpoint, value in settings.items():
         pattern = re.compile(r"(input event (?:float|int)\s+" + endpoint + r"\s+\[\[.*?init:\s*)(-?[\d.]+)")
-        source, count = pattern.subn(lambda m: m.group(1) + repr(value), source)
+        count = 0
+        for name, text in texts.items():
+            texts[name], n = pattern.subn(lambda m: m.group(1) + repr(value), text)
+            count += n
         if count != 1:
             raise ValueError(f"unknown endpoint {endpoint}")
-    (folder / "TX81Z.cmajor").write_text(source)
-    manifest = json.loads((ROOT / "reference" / "cmajor" / "TX81Z.cmajorpatch").read_text())
+    for name, text in texts.items():
+        (folder / name).write_text(text)
     manifest.pop("view", None)
     manifest.pop("worker", None)
-    (folder / "TX81Z.cmajorpatch").write_text(json.dumps(manifest))
-    return folder / "TX81Z.cmajorpatch"
+    (folder / patch.name).write_text(json.dumps(manifest))
+    return folder / patch.name
 
 
-def render_cmajor(settings, notes, frames, folder):
-    patch = patched_cmajor(settings, folder)
+def render_cmajor(settings, notes, frames, folder, patch=None):
+    patch = patched_cmajor(settings, folder, *([patch] if patch else []))
     events = []
     for on, off, pitch, vel in notes:
         events += [(on // FRAMES_PER_TICK, [0x90, pitch, vel]),
@@ -251,6 +261,8 @@ def main():
     parser.add_argument("--keep", type=pathlib.Path, help="keep the renders in this folder")
     parser.add_argument("--tolerance-db", type=float, default=-60.0)
     parser.add_argument("--json", type=pathlib.Path, help="write the results as JSON")
+    parser.add_argument("--cmajor-patch", type=pathlib.Path,
+                        help="compare this Cmajor patch (with the same endpoints) instead of the Faust code")
     args = parser.parse_args()
 
     mismatches = check_faust_params(FAUSTPROBE)
@@ -267,7 +279,13 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             folder = pathlib.Path(tmp)
             ref = render_cmajor(settings, notes, frames, folder)
-            got = render_faust(settings, notes, frames, folder)
+            if args.cmajor_patch:
+                candidate = folder / "candidate"
+                candidate.mkdir()
+                got = render_cmajor(settings, notes, frames, candidate, args.cmajor_patch.resolve())
+                shutil.copy(candidate / "cmajor.wav", folder / "faust.wav")
+            else:
+                got = render_faust(settings, notes, frames, folder)
             result = {"case": name, **compare(ref, got)}
             ok = result["peak"] > 1e-4 and all(result[k] <= v for k, v in bound.items())
             chaotic = False

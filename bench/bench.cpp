@@ -22,10 +22,19 @@
 #include "workload.h"
 
 #if defined(ENGINE_CMAJOR)
-#include "generated/TX81Z_cmajor.h"
+// CMAJOR_TAG cmajor: the original patch; cmajfaust: the Faust code compiled to
+// Cmajor (bench/gen_bench.py), a patch with the same endpoints.
+#ifndef CMAJOR_TAG
+#define CMAJOR_TAG cmajor
+#endif
+#define STR2(x) #x
+#define STR(x) STR2(x)
+#define CMAJOR_HEADER(tag) STR(generated/TX81Z_##tag.h)
+#define CMAJOR_HEADER_OF(tag) CMAJOR_HEADER(tag)
+#include CMAJOR_HEADER_OF(CMAJOR_TAG)
 #define CMAJOR_PROGRAM_SETTER
 #include "generated/programs.h"
-static const char* engineName = "cmajor-cpp";
+static const char* engineName = STR(CMAJOR_TAG) "-cpp";
 #elif defined(ENGINE_FAUST)
 #include "faust/dsp/dsp.h"
 #include "faust/gui/UI.h"
@@ -67,7 +76,7 @@ struct Engine
     double render (int frames)
     {
         dsp.advance (frames);
-        dsp.copyOutputFrames (53, out, uint32_t (frames));
+        dsp.copyOutputFrames (Instrument::getEndpointHandleForName ("out"), out, uint32_t (frames));
         double s = 0;
         for (int i = 0; i < frames; ++i)
             s += double (out[i]) * out[i];

@@ -6,6 +6,9 @@ blocks, best of RUNS:
 
   Ahead-of-time C++ (bench/bench.cpp, clang++ -O3, same harness):
     cmajor-cpp     `cmaj generate --target=cpp`, 8 voices always computed
+    cmajfaust-cpp  the same of the Faust code compiled to Cmajor (`faust -lang
+                   cmajor-poly`, in a graph with the original's endpoints and voice
+                   allocator: bench/generated/cmajfaust), 8 voices always computed
     faust-cpp      `faust -lang cpp` + Faust mydsp_poly (8 voices)
     faustrs-cpp    `faust-rs -lang cpp` + Faust mydsp_poly (8 voices)
     faustopt-cpp, faustmd-cpp, faustmdopt-cpp   the variants of bench/variants.py
@@ -13,6 +16,7 @@ blocks, best of RUNS:
   JIT:
     cmajor-jit     `cmaj render` (LLVM); cost = render(L2) - render(L1), so
                    the compilation and start-up cancel out (WAV writing stays)
+    cmajfaust-jit  the same, on bench/generated/cmajfaust
     libfaust-llvm  $FAUSTPROBE, the faustprobe of libfaust (tools/faustprobe of the
                    Faust repository), at `--opt-level -1`; its `--time` compute figure
     faustrs-cranelift / faustrs-llvm   faust-rs faustprobe at its engines' default
@@ -28,7 +32,8 @@ Faust 2.95.5 default to 0, LLVM's `O0` pipeline, about 2.5x slower on this voice
 options: $FAUSTPROBE is refused unless its `--version` names LLVM, as libfaust's does.
 
 Writes test-results/bench.json and prints a Markdown table.
-Usage: bench/run.py [--seconds 30] [--runs 5] [--skip-build]
+Usage: bench/run.py [--seconds 30] [--runs 5] [--skip-build] [--only ENGINE,...]
+  --only runs the named engines only (cmajor-cpp,cmajfaust-cpp,cmajfaust-jit...).
 """
 
 import argparse
@@ -84,31 +89,39 @@ def build_cpp():
                              text=True).stdout.strip()
     (BENCH / "build").mkdir(exist_ok=True)
     common = ["clang++", "-std=c++17", "-O3", "-I", str(BENCH)]
-    subprocess.run(common + ["-DENGINE_CMAJOR", str(BENCH / "bench.cpp"), "-o",
-                             str(BENCH / "build" / "bench-cmajor")], check=True)
-    for tag in cpp_tags()[1:]:
+    for tag in CMAJOR_TAGS:
+        subprocess.run(common + ["-DENGINE_CMAJOR", f"-DCMAJOR_TAG={tag}", str(BENCH / "bench.cpp"), "-o",
+                                 str(BENCH / "build" / f"bench-{tag}")], check=True)
+    for tag in cpp_tags()[len(CMAJOR_TAGS):]:
         subprocess.run(common + ["-DENGINE_FAUST", f"-DFAUST_TAG={tag}", "-DFAUSTFLOAT=float",
                                  "-I", include, str(BENCH / "bench.cpp"), "-o",
                                  str(BENCH / "build" / f"bench-{tag}")], check=True)
 
 
+# The Cmajor patches: the original, and the Faust code compiled to Cmajor
+# (bench/generated/cmajfaust, same endpoints).
+CMAJOR_TAGS = ["cmajor", "cmajfaust"]
+CMAJOR_PATCHES = {"cmajor": ROOT / "reference" / "cmajor" / "TX81Z.cmajorpatch",
+                  "cmajfaust": BENCH / "generated" / "cmajfaust" / "TX81Z.cmajorpatch"}
+
+
 def cpp_tags():
-    return ["cmajor"] + [tag for tag, _, _ in faust_variants()]
+    return CMAJOR_TAGS + [tag for tag, _, _ in faust_variants()]
 
 
-def run_cpp(seconds, runs):
+def run_cpp(seconds, runs, wanted=lambda engine: True):
     rows = []
-    for tag in cpp_tags():
+    for tag in [t for t in cpp_tags() if wanted(f"{t}-cpp")]:
         out = subprocess.run([str(BENCH / "build" / f"bench-{tag}"), str(seconds), str(runs)],
                              check=True, capture_output=True, text=True).stdout
         rows += [json.loads(line) for line in out.splitlines() if line.startswith("{")]
     return rows
 
 
-def cmajor_jit(name, program, events, seconds, runs):
+def cmajor_jit(tag, name, program, events, seconds, runs):
     with tempfile.TemporaryDirectory() as tmp:
         folder = pathlib.Path(tmp)
-        patch = parity.patched_cmajor(PROGRAMS[program - 1]["values"], folder)
+        patch = parity.patched_cmajor(PROGRAMS[program - 1]["values"], folder, CMAJOR_PATCHES[tag])
         # 1 ms ticks (48 frames); every workload frame is on that grid.
         midi = [(f // 48, [0x90 if on else 0x80, note, vel]) for f, on, note, vel in events]
         write_midi(folder / "w.mid", midi, 500, 500000)
@@ -126,7 +139,7 @@ def cmajor_jit(name, program, events, seconds, runs):
 
         short, long_ = RATE, int(RATE * (seconds + 1))
         elapsed = render(long_) - render(short)
-    return {"engine": "cmajor-jit", "workload": name,
+    return {"engine": f"{tag}-jit", "workload": name,
             "ns_per_frame": elapsed / (long_ - short) * 1e9,
             "core_percent": 100 * elapsed / seconds}
 
@@ -196,9 +209,14 @@ def main():
     parser.add_argument("--seconds", type=float, default=30.0)
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--skip-build", action="store_true")
+    parser.add_argument("--only", help="comma-separated engines to run, all by default")
     args = parser.parse_args()
+    only = set(args.only.split(",")) if args.only else None
+    wanted = lambda engine: only is None or engine in only
 
-    probes = {"FAUSTPROBE": check_libfaust_probe(FAUSTPROBE, "FAUSTPROBE")}
+    probes = {}
+    if wanted("libfaust-llvm") or wanted("libfaust-llvm-opt"):
+        probes["FAUSTPROBE"] = check_libfaust_probe(FAUSTPROBE, "FAUSTPROBE")
     if FAUSTPROBE_MASTER_DEV:
         probes["FAUSTPROBE_MASTER_DEV"] = check_libfaust_probe(FAUSTPROBE_MASTER_DEV,
                                                                "FAUSTPROBE_MASTER_DEV")
@@ -206,10 +224,11 @@ def main():
         probes["FAUSTRS_PROBE"] = probe_version(FAUSTRS_PROBE)
     if not args.skip_build:
         build_cpp()
-    rows = run_cpp(args.seconds, args.runs)
+    rows = run_cpp(args.seconds, args.runs, wanted)
     frames = int(RATE * args.seconds)
     for name, program, events in workloads(frames):
-        rows.append(cmajor_jit(name, program, events, args.seconds, args.runs))
+        for tag in [t for t in CMAJOR_TAGS if wanted(f"{t}-jit")]:
+            rows.append(cmajor_jit(tag, name, program, events, args.seconds, args.runs))
         jits = [("libfaust-llvm", FAUSTPROBE, LIBFAUST_PROBE_OPTS)]
         if os.environ.get("FAUSTPROBE_TUNED_OPTS"):
             jits.append(("libfaust-llvm-opt", FAUSTPROBE,
@@ -223,7 +242,7 @@ def main():
         if pathlib.Path(FAUSTRS_PROBE).exists():
             jits += [(f"faustrs-{engine}", FAUSTRS_PROBE, ["--engine", engine])
                      for engine in ("cranelift", "llvm")]
-        for engine, probe, extra in jits:
+        for engine, probe, extra in [j for j in jits if wanted(j[0])]:
             row = faustprobe_jit(engine, probe, extra, name, program, events, args.seconds, args.runs)
             if row is not None:
                 rows.append(row)
@@ -231,7 +250,7 @@ def main():
     machine = f"{platform.machine()} {platform.mac_ver()[0] or platform.platform()}"
     result = {"machine": machine, "seconds": args.seconds, "runs": args.runs, "probes": probes,
               "rows": rows}
-    target = ROOT / "test-results" / "bench.json"
+    target = ROOT / "test-results" / ("bench.json" if only is None else "bench-only.json")
     target.parent.mkdir(exist_ok=True)
     target.write_text(json.dumps(result, indent=1))
 
