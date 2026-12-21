@@ -184,6 +184,18 @@ with {
 
 envelopeLimit = 0.0001;
 
+// Decay 1 toward a level of 0 (Decay Level 0, the default of operators 1 to 3)
+// never reaches its target: Cmajor multiplies the value until it rounds to 0,
+// through the subnormal range, which costs CPU on hosts that do not flush
+// them (x86 without FTZ) and gives subnormal outputs in single precision from
+// about 40 s into a held note. The port sets the value to 0 below
+// envelopeFloor (-400 dB), where the voice output, at most 173 dB below the
+// value (level 0: -72.5 dB, key velocity: -100 dB), is still a normal float: the
+// envelope then ends as Cmajor's does once its value reaches 0 (decay 2,
+// killed), only earlier, 400 dB down.
+envelopeFloor = 1e-20;
+flush(x) = select2(x < envelopeFloor, x, 0.0);
+
 // Outputs: keyScaling × value, or 0 when nothing is written (idle); and
 // whether the envelope is out of idle.
 envelope(i) = (step ~ (_, _, _)) <: out, sounding
@@ -212,7 +224,7 @@ with {
         vB = select2(eA == 1, vA, 1.0);
         eB = select2(eA == 1, eA, 2);
         inDecay1 = (eB == 2) & (vB > d1t);
-        vOn = select2(inAttack, select2(inDecay1, vB * d2f, vB * d1f), vA + af);
+        vOn = select2(inAttack, select2(inDecay1, vB * d2f, flush(vB * d1f)), vA + af);
         sOn = select2(inAttack, select2(inDecay1, 3, 2), 1);
         kOn = (sOn == 3) & (vOn < envelopeLimit);
         releasing = v > envelopeLimit;

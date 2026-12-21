@@ -127,6 +127,7 @@ delays one at frame 0. Note times avoid both. Reported as
 | Sustain pedal | in the allocator | in the web host and the JUCE bridge (not in Faust's `mydsp_poly`) |
 | Note 0 | unused voices start with pitch 0, so a note-off for note 0 frees all of them | not reproduced |
 | Mid-note changes | transpose and rate scaling are taken at note-on only | they are read again when a ratio/fixed/bend (resp. a rate) changes during the note |
+| Decay Level 0 | decay 1 multiplies the value until it rounds to 0, through the subnormal floats: a held note gives subnormal outputs in single precision from about 40 s (default voice, 192 kHz), a cost on hosts that do not flush them | the value is set to 0 below −400 dB, then the envelope ends as Cmajor's does at 0: the held default voice ends after 24.5 s (70 ms apart in single and double), its output at 1e-20 |
 
 ## Web version
 
