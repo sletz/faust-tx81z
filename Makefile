@@ -7,7 +7,7 @@ CMAJ ?= cmaj
 PYTHON ?= python3
 PORT ?= 8089
 
-.PHONY: help check parity web web-check web-serve pages bench bench-wasm cpp rust clean
+.PHONY: help check parity check-extremes check-reinit check-long check-robust web web-check web-serve pages bench bench-wasm cpp rust clean
 
 help:
 	@printf '%s\n' \
@@ -15,6 +15,10 @@ help:
 	  '' \
 	  '  make check        Compile dsp/ with faust and faust-rs, compare the parameters with Cmajor' \
 	  '  make parity       Faust (faustprobe) vs the original patch (cmaj render), 111 cases' \
+	  '  make check-robust check-extremes, check-reinit and check-long (faustcheck, faustcheck.json)' \
+	  '  make check-extremes  controls at their bounds, all and one by one, 44.1 and 192 kHz' \
+	  '  make check-reinit    a second init(), same rate and rate change: equal to a fresh instance' \
+	  '  make check-long      2 min at 192 kHz, -single against -double: subnormals, growth, drift' \
 	  '  make web          Compile the WebAssembly modules with faust-rs' \
 	  '  make web-check    Web engine (WASM, in Node) vs the original patch, 33 cases' \
 	  '  make web-serve    Serve the web version at http://127.0.0.1:$(PORT)/web/' \
@@ -29,6 +33,8 @@ help:
 	  '  make clean        Remove generated/, test-results/ and build folders' \
 	  '' \
 	  'Variables: FAUST=$(FAUST) FAUSTRS=$(FAUSTRS) FAUSTPROBE=$(FAUSTPROBE) CMAJ=$(CMAJ) PORT=$(PORT)' \
+	  '  check-* need faustcheck (pip install faustcheck) and a faustprobe of December 2026 or later:' \
+	  '  FAUSTCHECK_ARGS="--faustprobe PATH", $$FAUSTPROBE_CPP (the C++ port) or faustprobe on the PATH' \
 	  '  bench needs FAUSTPROBE to be the libfaust faustprobe (tools/faustprobe of a Faust build)' \
 	  '  bench also takes FAUST_MASTER_DEV / FAUSTPROBE_MASTER_DEV (a Faust built from master-dev)' \
 	  '  and FAUSTRS_PROBE (the faust-rs faustprobe, default ../faust-rs/target/release/faustprobe)' \
@@ -43,6 +49,17 @@ check:
 
 parity:
 	CMAJ="$(CMAJ)" FAUSTPROBE="$(FAUSTPROBE)" $(PYTHON) -I tests/parity.py --json test-results/parity.json
+
+# The port checked as a Faust program by faustcheck (faustcheck.json; the
+# accepted deviations, each with its reason, in tests/*-baseline.json).
+FAUSTCHECK ?= $(PYTHON) -m faustcheck
+FAUSTCHECK_ARGS ?=
+
+check-extremes check-reinit check-long:
+	mkdir -p test-results
+	$(FAUSTCHECK) $(@:check-%=%) faustcheck.json --json test-results/$(@:check-%=%).json $(FAUSTCHECK_ARGS)
+
+check-robust: check-extremes check-reinit check-long
 
 web: web/dsp/voice.wasm web/dsp/effect.wasm
 

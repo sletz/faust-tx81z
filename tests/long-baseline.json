@@ -1,0 +1,8 @@
+{
+ "voice": {
+  "kinds": [
+   "drift"
+  ],
+  "reason": "drift: the second output, 1 while an envelope is active, falls to 0 when decay 1 toward Decay Level 0 passes below -400 dB (dsp/tx81z.dsp, envelopeFloor): 24.537 s into the held default voice in single precision, 24.608 s in double, the 24 s exponential decay rounded differently; the audio output is 1e-20 then. The same with the C++ port, faust-rs and the TypeScript port of faustprobe (December 2026)"
+ }
+}

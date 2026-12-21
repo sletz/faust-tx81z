@@ -30,14 +30,16 @@ plan first (`docs/porting-plan.md`), then the DSP, an independent check
 
 `faust` and `faust2juce` (a recent master-dev build), `faust-rs`,
 `faustprobe`, `cmaj` (for the parity tests and the benchmark), Python 3
-(standard library only), Node.js (web tests), CMake and a C++17 compiler
-(JUCE plugin, benchmark).
+(standard library only; [faustcheck](https://github.com/grame-cncm/faustcheck)
+and numpy for `make check-robust`: `python3 -m pip install faustcheck`),
+Node.js (web tests), CMake and a C++17 compiler (JUCE plugin, benchmark).
 
 ```sh
 make help          # the list of targets
 make check         # compile dsp/ with faust and faust-rs, compare parameters with Cmajor
 make parity        # Faust vs the original patch, 335 cases
 make web-check     # the web engine vs the original patch, 257 cases
+make check-robust  # the port as a Faust program: extremes, reinit, long (faustcheck)
 make web-serve     # http://127.0.0.1:8089/web/
 make bench         # CPU comparison
 make bench-wasm    # CPU cost of the WebAssembly versions, in Node
@@ -116,6 +118,24 @@ Two behaviours of `cmaj render` itself shape the test grid: it drops a MIDI
 event that falls exactly on the start of one of its 512-frame blocks, and
 delays one at frame 0. Note times avoid both. Reported as
 [cmajor-lang/cmajor#148](https://github.com/cmajor-lang/cmajor/issues/148).
+
+**As a Faust program.** `make check-robust` runs the three suites of
+[faustcheck](https://github.com/grame-cncm/faustcheck) on the voice and the
+output stage (`faustcheck.json`), each with the inputs at zero and the gate
+pressed for the first half of the render: every control at its minimum and
+maximum, all together then one at a time, at 44.1 and 192 kHz (220 renders:
+the output must stay finite and within 100 times the default peak); a
+second `init()` at the same rate and after a rate change, equal to a fresh
+instance; two minutes at 192 kHz in single and double precision, per second
+(non-finite samples, growth, subnormal outputs, a single/double gap that
+grows). Their first run, in December 2026, found the subnormal outputs of a
+held note with Decay Level 0 (below). The one deviation accepted, with its
+reason, is in `tests/long-baseline.json`: the voice's activity output falls
+to 0 70 ms apart in single and double precision, at the end of that note.
+`make check-robust` takes any faustprobe of December 2026 or later:
+`FAUSTCHECK_ARGS="--faustprobe PATH"`, `$FAUSTPROBE_CPP` (the C++ port of
+the Faust repository) or `faustprobe` on the `PATH`; the three
+implementations give the same verdicts.
 
 ### Known differences with the Cmajor patch
 
@@ -218,7 +238,8 @@ recall; no auval or pluginval run.
 dsp/            tx81z.dsp (voice + effect), effect.dsp (the effect alone)
 presets/        programs.json: the 128 factory voices of the Cmajor preset bank
 reference/      the Cmajor patch, as published (GPLv3), and its upstream commit
-tests/          parity.py, web_parity.py, render-web.mjs
+tests/          parity.py, web_parity.py, render-web.mjs, *-baseline.json (faustcheck)
+faustcheck.json the cases of make check-robust
 bench/          bench.cpp (C++ harness), run.py, gen_bench.py, workload.h,
                 wasm/ (the WebAssembly versions in Node)
 web/            the web version

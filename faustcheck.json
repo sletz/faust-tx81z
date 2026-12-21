@@ -1,0 +1,14 @@
+{
+ "comment": "The TX81Z port checked as a Faust program by faustcheck (python -m faustcheck SUITE faustcheck.json): the voice alone, gate pressed for the first half of each render, and the output stage",
+ "includes": ["dsp"],
+ "faustprobe": "any",
+ "cases": [
+  {"dsp": "dsp/tx81z.dsp", "name": "voice"},
+  {"dsp": "dsp/effect.dsp", "name": "effect"}
+ ],
+ "baselines": {
+  "extremes": "tests/extremes-baseline.json",
+  "reinit": "tests/reinit-baseline.json",
+  "long": "tests/long-baseline.json"
+ }
+}
