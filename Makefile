@@ -7,7 +7,7 @@ CMAJ ?= cmaj
 PYTHON ?= python3
 PORT ?= 8089
 
-.PHONY: help check parity check-extremes check-reinit check-long check-robust web web-check web-serve pages bench bench-wasm cpp rust clean
+.PHONY: help check parity check-extremes check-jumps check-reinit check-long check-robust web web-check web-serve pages bench bench-wasm cpp rust clean
 
 help:
 	@printf '%s\n' \
@@ -15,8 +15,9 @@ help:
 	  '' \
 	  '  make check        Compile dsp/ with faust and faust-rs, compare the parameters with Cmajor' \
 	  '  make parity       Faust (faustprobe) vs the original patch (cmaj render), 111 cases' \
-	  '  make check-robust check-extremes, check-reinit and check-long (faustcheck, faustcheck.json)' \
+	  '  make check-robust check-extremes, check-jumps, check-reinit and check-long (faustcheck, faustcheck.json)' \
 	  '  make check-extremes  controls at their bounds, all and one by one, 44.1 and 192 kHz' \
+	  '  make check-jumps     controls jumping between their bounds during the render, all and one by one' \
 	  '  make check-reinit    a second init(), same rate and rate change: equal to a fresh instance' \
 	  '  make check-long      2 min at 192 kHz, -single against -double: subnormals, growth, drift' \
 	  '  make web          Compile the WebAssembly modules with faust-rs' \
@@ -55,11 +56,11 @@ parity:
 FAUSTCHECK ?= $(PYTHON) -m faustcheck
 FAUSTCHECK_ARGS ?=
 
-check-extremes check-reinit check-long:
+check-extremes check-jumps check-reinit check-long:
 	mkdir -p test-results
 	$(FAUSTCHECK) $(@:check-%=%) faustcheck.json --json test-results/$(@:check-%=%).json $(FAUSTCHECK_ARGS)
 
-check-robust: check-extremes check-reinit check-long
+check-robust: check-extremes check-jumps check-reinit check-long
 
 web: web/dsp/voice.wasm web/dsp/effect.wasm
 

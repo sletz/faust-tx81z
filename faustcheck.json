@@ -8,6 +8,7 @@
  ],
  "baselines": {
   "extremes": "tests/extremes-baseline.json",
+  "jumps": "tests/jumps-baseline.json",
   "reinit": "tests/reinit-baseline.json",
   "long": "tests/long-baseline.json"
  }
