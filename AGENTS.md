@@ -18,7 +18,7 @@ make check        # compile dsp/ with faust and faust-rs, compare the parameters
 make parity       # dsp/ (faustprobe, 8 voices + effect) vs cmaj render, 335 cases, -60 dB or chaos
 make web          # the WebAssembly modules with faust-rs (web/dsp, not tracked)
 make web-check    # the web engine in Node vs cmaj render, 257 cases
-make check-robust # faustcheck 0.3 (pip install faustcheck): check-extremes, check-jumps, check-reinit, check-long, check-sr
+make check-robust # faustcheck 0.4 (pip install faustcheck): check-extremes, check-jumps, check-reinit, check-long, check-sr, check-precision
 make bench        # CPU comparison (FAUSTPROBE: the libfaust faustprobe)
 make juce-export  # faust2juce export to generated/juce/tx81z (not tracked); make juce JUCE_DIR=~/JUCE
 make help         # every target and variable
@@ -49,7 +49,7 @@ make help         # every target and variable
 4. **Check it as a Faust program too**: `make check-robust` (faustcheck:
    controls at their bounds, jumping between them, a second `init()`, two
    minutes at 192 kHz in single and double, the same sound at 44.1, 96 and
-   192 kHz) runs with `make parity` on a change of `dsp/`. It found the
+   192 kHz, single against double from 44.1 to 192 kHz) runs with `make parity` on a change of `dsp/`. It found the
    subnormal outputs of a held note with Decay Level 0 (December 2026). Its
    baselines (`tests/*-baseline.json`) accept a deviation only with its
    reason, written by hand; never add or loosen an entry to silence a

@@ -39,7 +39,7 @@ make help          # the list of targets
 make check         # compile dsp/ with faust and faust-rs, compare parameters with Cmajor
 make parity        # Faust vs the original patch, 335 cases
 make web-check     # the web engine vs the original patch, 257 cases
-make check-robust  # the port as a Faust program: extremes, jumps, reinit, long, sr (faustcheck)
+make check-robust  # the port as a Faust program: extremes, jumps, reinit, long, sr, precision (faustcheck)
 make web-serve     # http://127.0.0.1:8089/web/
 make bench         # CPU comparison
 make bench-wasm    # CPU cost of the WebAssembly versions, in Node
@@ -119,10 +119,10 @@ event that falls exactly on the start of one of its 512-frame blocks, and
 delays one at frame 0. Note times avoid both. Reported as
 [cmajor-lang/cmajor#148](https://github.com/cmajor-lang/cmajor/issues/148).
 
-**As a Faust program.** `make check-robust` runs the five suites of
+**As a Faust program.** `make check-robust` runs the six suites of
 [faustcheck](https://github.com/grame-cncm/faustcheck) on the voice and the
-output stage (`faustcheck.json`), each with the inputs at zero (sr excepted)
-and every button (the gate) pressed for the first half of the render: every
+output stage (`faustcheck.json`), each with the inputs at zero (sr and
+precision excepted) and every button (the gate) pressed for the first half of the render: every
 control at its minimum and maximum, all together then one at a time, at 44.1
 and 192 kHz (220 renders: the output must stay finite and within 100 times
 the default peak); the same controls jumping between their bounds during the
@@ -132,14 +132,17 @@ instance; two minutes at 192 kHz in single and double precision, per second
 (non-finite samples, growth, subnormal outputs, a single/double gap that
 grows); and two seconds at 44.1, 96 and 192 kHz, the inputs and noises a
 multisine that is the same signal at every rate, whose octave bands, level,
-onset and decay must not move. Their first run, in December 2026, found the
+onset and decay must not move; and one second in single and in double
+precision at 44.1, 48, 88.2, 96, 176.4 and 192 kHz, whose outputs must be
+finite and whose RMS levels must agree within 1e-3 (the voice's worst gap is
+7.7e-4). Their first run, in December 2026, found the
 subnormal outputs of a held note with Decay Level 0 (below). Two deviations
 are accepted, each with its reason: in `tests/long-baseline.json`, the
 voice's activity output falls to 0 70 ms apart in single and double
 precision, at the end of that note; in `tests/sr-baseline.json`, the output
 stage's DC blocker is the original's, a pole of 0.996 at every rate, at
 28 Hz at 44.1 kHz and 122 Hz at 192 kHz. `make check-robust` needs
-faustcheck 0.3 (`sr`) and takes any faustprobe of December 2026 or later:
+faustcheck 0.4 (`precision`) and takes any faustprobe of December 2026 or later:
 `FAUSTCHECK_ARGS="--faustprobe PATH"`, `$FAUSTPROBE_CPP` (the C++ port of
 the Faust repository) or `faustprobe` on the `PATH`; the three
 implementations give the same verdicts.
