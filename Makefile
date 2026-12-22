@@ -7,7 +7,7 @@ CMAJ ?= cmaj
 PYTHON ?= python3
 PORT ?= 8089
 
-.PHONY: help check parity check-extremes check-jumps check-reinit check-long check-robust web web-check web-serve pages bench bench-wasm cpp rust clean
+.PHONY: help check parity check-extremes check-jumps check-reinit check-long check-sr check-robust web web-check web-serve pages bench bench-wasm cpp rust clean
 
 help:
 	@printf '%s\n' \
@@ -15,11 +15,12 @@ help:
 	  '' \
 	  '  make check        Compile dsp/ with faust and faust-rs, compare the parameters with Cmajor' \
 	  '  make parity       Faust (faustprobe) vs the original patch (cmaj render), 111 cases' \
-	  '  make check-robust check-extremes, check-jumps, check-reinit and check-long (faustcheck, faustcheck.json)' \
+	  '  make check-robust check-extremes, check-jumps, check-reinit, check-long and check-sr (faustcheck, faustcheck.json)' \
 	  '  make check-extremes  controls at their bounds, all and one by one, 44.1 and 192 kHz' \
 	  '  make check-jumps     controls jumping between their bounds during the render, all and one by one' \
 	  '  make check-reinit    a second init(), same rate and rate change: equal to a fresh instance' \
 	  '  make check-long      2 min at 192 kHz, -single against -double: subnormals, growth, drift' \
+	  '  make check-sr        the same sound at 44.1, 96 and 192 kHz: spectrum, level, onset, decay' \
 	  '  make web          Compile the WebAssembly modules with faust-rs' \
 	  '  make web-check    Web engine (WASM, in Node) vs the original patch, 33 cases' \
 	  '  make web-serve    Serve the web version at http://127.0.0.1:$(PORT)/web/' \
@@ -56,11 +57,11 @@ parity:
 FAUSTCHECK ?= $(PYTHON) -m faustcheck
 FAUSTCHECK_ARGS ?=
 
-check-extremes check-jumps check-reinit check-long:
+check-extremes check-jumps check-reinit check-long check-sr:
 	mkdir -p test-results
 	$(FAUSTCHECK) $(@:check-%=%) faustcheck.json --json test-results/$(@:check-%=%).json $(FAUSTCHECK_ARGS)
 
-check-robust: check-extremes check-jumps check-reinit check-long
+check-robust: check-extremes check-jumps check-reinit check-long check-sr
 
 web: web/dsp/voice.wasm web/dsp/effect.wasm
 

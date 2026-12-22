@@ -1,0 +1,8 @@
+{
+ "comment": "Accepted deviations of `python -m faustcheck sr`, each with its reason.",
+ "accepted": {
+  "effect": {
+   "spectrum": "the DC blocker of the output stage is the original's (reference/cmajor/TX81Z.cmajor, std::filters::dcblocker, whose R = 0.996 does not depend on the sample rate): its cutoff, (1 - R) SR / 2 pi, is 28 Hz at 44.1 kHz and 122 Hz at 192 kHz, which takes 2.5 dB from the 125 Hz octave at 192 kHz. The port keeps the original's filter (December 2026)"
+  }
+ }
+}

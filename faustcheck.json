@@ -10,6 +10,7 @@
   "extremes": "tests/extremes-baseline.json",
   "jumps": "tests/jumps-baseline.json",
   "reinit": "tests/reinit-baseline.json",
-  "long": "tests/long-baseline.json"
+  "long": "tests/long-baseline.json",
+  "sr": "tests/sr-baseline.json"
  }
 }
